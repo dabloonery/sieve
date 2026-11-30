@@ -17,3 +17,6 @@ desktop.ini
 .env
 *.local.*
 node_modules/
+
+# Store dashboard notes (kept with the source, not published)
+STORE_SUBMISSION.md
