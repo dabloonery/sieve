@@ -1,0 +1,96 @@
+# Sieve
+
+Turn open tabs into notes.
+
+Sieve is a Chrome extension that lives in the side panel. Tick the tabs you are done with and Sieve writes a short Markdown note of them. Then it closes the tabs and keeps the set in Closed Sessions, so you can reopen all of them later in one click.
+
+![Sieve's side panel after closing a group of trip tabs. Closed Sessions lists the set with a button to reopen it.](docs/close-and-reopen.png)
+
+- **No AI needed.** Links & Quotes Only saves the titles, links and any lines you highlighted.
+- **AI on your own computer, if you want it.** Sieve can compare what the pages say, list dates and to-dos, or pull claims into a table, using Ollama or the model built into Chrome. You can also point it at any OpenAI-compatible server, such as LM Studio, llama.cpp or OpenRouter.
+- **Saved quotes.** Highlight a line on any page and press Alt+S, or right-click and save it.
+- **Take the note anywhere.** Copy it into Google Docs, Word or Notion with the headings and links kept, save it as a PDF, download a .md file, or send it to Obsidian.
+
+Sieve is free. It has no account, no server and no analytics.
+
+More at [dabloonery.com/sieve](https://dabloonery.com/sieve).
+
+![Four research tabs and the comparison Sieve wrote with a local model.](docs/compare-with-ai.png)
+
+The pages in these screenshots are made up.
+
+## Install
+
+Sieve is on its way to the Chrome Web Store and Edge Add-ons. Until then, or if you want to run the code as it is here:
+
+1. Download this repo (Code, then Download ZIP) and unzip it, or `git clone https://github.com/dabloonery/sieve`.
+2. Open `chrome://extensions` and turn on Developer mode (top right).
+3. Click **Load unpacked** and pick the folder that has `manifest.json` in it.
+4. Click the Sieve icon in the toolbar, or press Alt+Shift+S, to open the side panel.
+
+It works in Chrome, Edge, Brave and Vivaldi (version 116 or newer). There is nothing to build: the folder is the extension.
+
+After you change a file, press the reload arrow on Sieve's card in `chrome://extensions`, then close and reopen the side panel.
+
+## Setting up AI
+
+The first time you open Sieve it checks what you have and suggests one of these. You can change it any time in Settings.
+
+### Ollama (recommended)
+
+[Ollama](https://ollama.com) runs models on your own computer, so page text never leaves it.
+
+1. Install Ollama and open it (or run `ollama serve`).
+2. Get a model. Sieve's default is a good fit for most laptops:
+
+   ```
+   ollama pull qwen3:4b-instruct-2507
+   ```
+
+   `qwen3:8b` writes better notes if you have the memory for it. `llama3.2:3b` is a smaller option for older machines.
+3. In Sieve's Settings, pick Ollama and press refresh next to the model list.
+
+You don't need to set `OLLAMA_ORIGINS`. Ollama turns away requests from extensions, so Sieve sets a local Origin header on its own requests to `127.0.0.1:11434` and `localhost:11434`, and only on those (see `background.js`). If you run Ollama at another address, enter it in Settings and Chrome will ask for access to it.
+
+### Chrome's built-in AI
+
+Recent versions of Chrome on desktop include a small model (Gemini Nano). If your computer meets Google's requirements, Sieve can use it with no setup. Chrome downloads the model the first time it is used. Edge, Brave and Vivaldi don't have it.
+
+### Your own server
+
+Pick "My own server" and enter an OpenAI-compatible address ending in `/v1`, a model name, and a key if your server needs one. The key is stored only in your browser.
+
+## Privacy
+
+Sieve reads a page only when you ask it to: when you tick a tab and press Distill, save a quote, or save and close tabs. Page text goes only to the AI you picked. With Ollama or Chrome's built-in AI, that stays on your computer.
+
+Your settings, saved quotes and closed sessions are kept in your browser's extension storage. Nothing is sent to dabloonery.
+
+Sieve asks for access to all sites only the first time you include more than one tab, because it then needs to read pages other than the one in front of you. You can take that access away any time in `chrome://extensions`.
+
+The full policy is at [dabloonery.com/sieve-privacy](https://dabloonery.com/sieve-privacy).
+
+## How the code is laid out
+
+Plain JavaScript, HTML and CSS. No framework, no bundler, no build step.
+
+| File | What it does |
+| --- | --- |
+| `manifest.json` | Permissions, the side panel, and keyboard shortcuts. |
+| `background.js` | Opens the side panel, adds the right-click menu and the Alt+S shortcut, and sets up the Ollama Origin rule. It keeps no state. |
+| `sidepanel.html`, `sidepanel.css` | The panel. |
+| `sidepanel.js` | Everything else: reading tabs, talking to the AI, writing the note, export, saved quotes and Closed Sessions. All data is kept in `chrome.storage.local`. |
+
+With more than one tab, Sieve asks the model for a short note on each page first, then writes the final note from those. That keeps small local models (3B to 8B) on track.
+
+A paid Pro option may come back in a later version. Its code is in `sidepanel.js` and is switched off (`PRO_ENABLED = false`). Every feature is free in 1.0.
+
+## Bugs and ideas
+
+Open an [issue](https://github.com/dabloonery/sieve/issues). If you send a pull request, keep to the no-build, no-dependency setup above.
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+Copyright 2026 dabloonery.

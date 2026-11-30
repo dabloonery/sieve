@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Sieve</title>
+  <link rel="stylesheet" href="sidepanel.css">
+  <script type="module" src="sidepanel.js"></script>
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="wordmark">SIEVE</span>
+        <span class="tier" id="tierBadge" hidden>PRO</span>
+      </div>
+      <button type="button" class="conn-pill" id="connPill" title="Click to change the AI provider">
+        <span class="conn-dot" aria-hidden="true"></span>
+        <span id="connText">CHECKING</span>
+      </button>
+      <button type="button" class="tool" id="openSettings" aria-controls="settingsDrawer" aria-expanded="false">SETTINGS</button>
+    </header>
+
+    <div class="scroll" id="scroll">
+      <!-- 01: open tabs -->
+      <section class="block" id="tabsPanel" aria-labelledby="tabsTitle">
+        <div class="block-head">
+          <span class="block-title" id="tabsTitle"><button type="button" class="block-fold" id="tabsFold" aria-expanded="true" aria-controls="tabsBody" title="Fold the tab list"><span class="block-num">01</span>OPEN TABS<span class="fold-mark" id="tabsFoldMark" aria-hidden="true">-</span></button></span>
+          <span class="counter" id="tabsCount">0 SELECTED</span>
+          <button type="button" class="link-btn" id="selectAll">SELECT ALL</button>
+        </div>
+        <div id="tabsBody">
+          <div class="tab-find" id="tabFindWrap" hidden>
+            <label class="sr-only" for="tabFind">Find a tab by title or site</label>
+            <input type="search" id="tabFind" placeholder="Find a tab" autocomplete="off" spellcheck="false">
+          </div>
+          <ul class="tab-list" id="tabList" aria-label="Tabs in this window"></ul>
+          <p class="block-empty" id="tabsEmpty" hidden>No web pages are open in this window.</p>
+          <p class="block-empty" id="tabsNoMatch" hidden>No tabs match.</p>
+        </div>
+        <div class="tabs-summary" id="tabsSummary" hidden>
+          <p id="tabsSummaryText"></p>
+          <button type="button" class="link-btn link-btn-left" id="tabsShowAll">SHOW ALL TABS</button>
+        </div>
+      </section>
+
+      <!-- 02: output format -->
+      <section class="block" aria-labelledby="formatTitle">
+        <div class="block-head">
+          <span class="block-title" id="formatTitle"><span class="block-num">02</span>OUTPUT FORMAT</span>
+        </div>
+        <div class="format-grid" role="radiogroup" aria-labelledby="formatTitle">
+          <label class="format-opt"><input type="radio" name="outputMode" value="synthesis"><span>Cross-Tab Comparison</span></label>
+          <label class="format-opt"><input type="radio" name="outputMode" value="actions"><span>Action &amp; Deadline Checklist</span></label>
+          <label class="format-opt"><input type="radio" name="outputMode" value="claims"><span>Claims &amp; Citations Table</span></label>
+          <label class="format-opt"><input type="radio" name="outputMode" value="dump"><span>Links &amp; Quotes Only</span></label>
+        </div>
+        <p class="format-desc" id="formatDesc"></p>
+      </section>
+
+      <div class="run-block run-dock" id="runDock">
+        <button type="button" class="btn btn-run" id="runBtn" title="Shortcut: Ctrl+Enter (Cmd+Enter on Mac)">DISTILL 1 TAB</button>
+        <p class="workload" id="workload" aria-live="polite"></p>
+        <p class="run-note" id="tierNote" hidden></p>
+      </div>
+      <div class="status is-idle" id="statusBlock" role="status">
+        <div class="status-line">
+          <span class="status-dot" id="statusDot" aria-hidden="true"></span>
+          <span class="status-text" id="statusText">Ready</span>
+        </div>
+        <div class="progress" id="progress" hidden><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+
+      <details class="block notes" id="notesPanel" hidden>
+        <summary>
+          <span class="block-title">NOTES FROM EACH TAB</span>
+          <span class="counter" id="notesCount">0</span>
+        </summary>
+        <ol class="notes-list" id="notesList"></ol>
+      </details>
+
+      <main class="output" id="output" aria-live="polite" aria-busy="false">
+        <div class="empty" id="emptyState">
+          <div class="empty-head">
+            <p class="empty-kicker">HOW IT WORKS</p>
+            <button type="button" class="link-btn" id="hideHowItWorks">GOT IT</button>
+          </div>
+          <ol class="steps">
+            <li><span class="mono">1</span> Tick the tabs you are done with.</li>
+            <li><span class="mono">2</span> Press Distill to get a brief of them.</li>
+            <li><span class="mono">3</span> Save and close the tabs. Reopen them any time from Closed Sessions.</li>
+          </ol>
+          <p class="empty-foot">Every feature is free.</p>
+        </div>
+        <div class="notice" id="noticeBox" role="status" hidden>
+          <p class="notice-text" id="noticeText"></p>
+          <button type="button" class="btn btn-small" id="noticeAction" hidden></button>
+        </div>
+        <div class="error-wrap" id="errorWrap" hidden>
+          <div class="error-box" id="errorBox" role="alert"></div>
+          <button type="button" class="btn btn-small" id="errorAction" hidden>OPEN SETTINGS</button>
+        </div>
+        <div class="md" id="markdown"></div>
+        <ol class="sources" id="sourcesList" aria-label="Sources" hidden></ol>
+      </main>
+
+      <!-- saved quotes (optional extra input) -->
+      <section class="block" id="trayPanel" aria-labelledby="trayTitle">
+        <div class="block-head">
+          <span class="block-title" id="trayTitle">SAVED QUOTES</span>
+          <span class="counter" id="trayCount">0 SAVED</span>
+          <button type="button" class="link-btn" id="clearTray" hidden>CLEAR</button>
+        </div>
+        <p class="block-empty" id="trayEmpty">Highlight text on any page and press <kbd>Alt+S</kbd> to collect quotes across tabs.</p>
+        <ul class="tray-list" id="trayList" aria-label="Saved quotes" hidden></ul>
+      </section>
+
+      <!-- closed sessions -->
+      <button type="button" class="block-link" id="openSessions" aria-controls="sessionsDrawer" aria-expanded="false">
+        <span class="block-title">CLOSED SESSIONS</span>
+        <span class="counter" id="sessionsCount">0</span>
+        <span class="block-link-go">OPEN</span>
+      </button>
+    </div>
+
+    <footer class="export-bar" id="exportBar" aria-label="Save and close" hidden>
+      <div class="export-row" id="exportRow" hidden>
+        <button type="button" class="btn" id="copyBtn" title="Copies the brief with its formatting and links, ready to paste into Google Docs, Word, Notion or an email. Markdown apps get Markdown.">COPY</button>
+        <button type="button" class="btn" id="pdfBtn" title="Opens the print dialog. Choose Save as PDF to keep a copy.">PDF</button>
+        <button type="button" class="btn" id="downloadBtn" title="Downloads the brief as a Markdown (.md) file.">.MD FILE</button>
+        <button type="button" class="btn" id="obsidianBtn" title="Creates a new note in Obsidian." hidden>OBSIDIAN</button>
+      </div>
+      <button type="button" class="btn btn-close" id="closeTabsBtn">
+        <span id="closeTabsLabel">SAVE &amp; CLOSE TABS</span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- First-run welcome -->
+  <section class="welcome" id="welcome" aria-labelledby="welcomeTitle" hidden>
+    <div class="welcome-body">
+      <span class="wordmark">SIEVE</span>
+      <h1 class="welcome-title" id="welcomeTitle">Close tabs without fear.</h1>
+      <p class="welcome-lede">Sieve saves a clean Markdown brief of the tabs you have been keeping open, then closes them. Every closed session can be reopened with one click.</p>
+
+      <div class="block">
+        <div class="block-head"><span class="block-title" id="startTitle">HOW DO YOU WANT TO START?</span></div>
+        <div class="choice-list" role="radiogroup" aria-labelledby="startTitle">
+          <label class="choice">
+            <input type="radio" name="startWith" value="ollama">
+            <span class="choice-text"><span class="choice-title">Ollama on this computer</span><span class="choice-desc">Checking...</span></span>
+          </label>
+          <label class="choice">
+            <input type="radio" name="startWith" value="builtin">
+            <span class="choice-text"><span class="choice-title">Chrome's built-in AI</span><span class="choice-desc">Checking...</span></span>
+          </label>
+          <label class="choice">
+            <input type="radio" name="startWith" value="openai">
+            <span class="choice-text"><span class="choice-title">My own server</span><span class="choice-desc">OpenRouter, LM Studio, llama.cpp or similar. You add the address next.</span></span>
+          </label>
+          <label class="choice">
+            <input type="radio" name="startWith" value="none">
+            <span class="choice-text"><span class="choice-title">No AI for now</span><span class="choice-desc">Saves titles, links and quotes instantly. Save &amp; close works the same.</span></span>
+          </label>
+        </div>
+      </div>
+      <p class="hint" id="welcomeHint">Checking what is available on this computer...</p>
+    </div>
+    <div class="welcome-foot">
+      <button type="button" class="btn btn-run" id="welcomeStart" disabled>START USING SIEVE</button>
+    </div>
+  </section>
+
+  <div class="scrim" id="scrim" hidden></div>
+
+  <!-- Settings drawer -->
+  <aside class="drawer" id="settingsDrawer" aria-label="Settings" hidden>
+    <div class="drawer-head">
+      <span class="drawer-title">SETTINGS</span>
+      <button type="button" class="btn btn-ghost" data-close-drawer>CLOSE</button>
+    </div>
+
+    <div class="drawer-body">
+      <section class="group">
+        <h2 class="group-title">AI provider</h2>
+        <label class="radio"><input type="radio" name="provider" value="ollama"> <span>Ollama on this computer</span></label>
+        <label class="radio"><input type="radio" name="provider" value="builtin"> <span>Chrome's built-in AI</span></label>
+        <label class="radio"><input type="radio" name="provider" value="openai"> <span>My own server (OpenAI-compatible)</span></label>
+
+        <div class="sub" data-provider-panel="ollama">
+          <label class="field">
+            <span>Address</span>
+            <input type="url" data-setting="ollamaUrl" spellcheck="false" autocomplete="off">
+          </label>
+          <div class="field">
+            <label for="ollamaModelSelect">Model</label>
+            <div class="row">
+              <select id="ollamaModelSelect" data-setting="ollamaModel"></select>
+              <button type="button" class="btn btn-small" id="refreshModels">REFRESH</button>
+            </div>
+          </div>
+          <p class="hint mono" id="ollamaStatus">Not checked yet.</p>
+        </div>
+
+        <div class="sub" data-provider-panel="builtin">
+          <p class="hint">Runs a small model inside Chrome on this device. Long pages are shortened to fit.</p>
+          <div class="row">
+            <button type="button" class="btn btn-small" id="checkBuiltin">CHECK</button>
+            <button type="button" class="btn btn-small" id="prepareBuiltin">DOWNLOAD MODEL</button>
+          </div>
+          <p class="hint mono" id="builtinStatus">Not checked yet.</p>
+        </div>
+
+        <div class="sub" data-provider-panel="openai">
+          <label class="field">
+            <span>Server address</span>
+            <input type="url" data-setting="openaiBaseUrl" placeholder="https://openrouter.ai/api/v1" spellcheck="false" autocomplete="off">
+          </label>
+          <label class="field">
+            <span>API key</span>
+            <input type="password" data-setting="openaiApiKey" placeholder="Leave empty if your server has none" spellcheck="false" autocomplete="off">
+          </label>
+          <label class="field">
+            <span>Model name</span>
+            <input type="text" data-setting="openaiModel" placeholder="e.g. meta-llama/llama-3.1-8b-instruct" spellcheck="false" autocomplete="off">
+          </label>
+        </div>
+      </section>
+
+      <section class="group">
+        <h2 class="group-title">Preferences</h2>
+        <label class="field">
+          <span>Appearance</span>
+          <select data-setting="theme">
+            <option value="auto">Match my browser</option>
+            <option value="light">Warm Paper (light)</option>
+            <option value="dark">Graphite (dark)</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>When I save a brief and close tabs</span>
+          <select data-setting="closeExport">
+            <option value="copy">Also copy it to the clipboard</option>
+            <option value="download">Also download it as a Markdown (.md) file</option>
+            <option value="obsidian">Also send it to Obsidian</option>
+            <option value="none">Only keep it in Closed Sessions</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" id="showPinned"> <span>Show pinned tabs in the list</span></label>
+        <label class="check"><input type="checkbox" id="useObsidian"> <span>I use Obsidian: add a button that sends the brief there, and copy plain Markdown</span></label>
+        <div id="obsidianFields" hidden>
+          <label class="field">
+            <span>Obsidian vault name (optional)</span>
+            <input type="text" data-setting="obsidianVault" placeholder="Empty = the vault you last opened" spellcheck="false" autocomplete="off">
+          </label>
+          <label class="field">
+            <span>Obsidian folder (optional)</span>
+            <input type="text" data-setting="obsidianFolder" placeholder="e.g. Inbox/Sieve" spellcheck="false" autocomplete="off">
+          </label>
+        </div>
+      </section>
+
+      <details class="group group-fold">
+        <summary class="group-title">Advanced</summary>
+        <label class="field">
+          <span>Creativity (0 = precise, 1 = loose)</span>
+          <input type="number" data-setting="temperature" min="0" max="1" step="0.1">
+        </label>
+        <label class="field" data-provider-panel="ollama">
+          <span>Longest input for Ollama (tokens)</span>
+          <input type="number" data-setting="ollamaNumCtx" min="2048" max="131072" step="1024">
+        </label>
+        <button type="button" class="link-btn link-btn-left" id="showWelcome">SHOW THE WELCOME AND HOW IT WORKS AGAIN</button>
+      </details>
+
+      <details class="group group-fold" id="promptsGroup">
+        <summary class="group-title">Custom instructions</summary>
+        <p class="hint">Add your own instructions to a format, like "Write in German" or "Focus on methods and sample sizes". Sieve keeps the format's sections, for one tab and for several, and follows your text on top.</p>
+        <div id="promptsEditor">
+          <label class="field">
+            <span>Format</span>
+            <select id="promptMode">
+              <option value="synthesis">Cross-Tab Comparison</option>
+              <option value="actions">Action &amp; Deadline Checklist</option>
+              <option value="claims">Claims &amp; Citations Table</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Your instructions</span>
+            <textarea id="promptText" rows="5" maxlength="1500" placeholder="Example: Write in German and keep every bullet under 15 words."></textarea>
+          </label>
+          <div class="row">
+            <button type="button" class="btn btn-small btn-primary" id="promptSave">SAVE</button>
+            <button type="button" class="btn btn-small" id="promptReset">CLEAR</button>
+            <span class="hint mono" id="promptState"></span>
+          </div>
+        </div>
+      </details>
+
+      <section class="group" id="proGroup" hidden>
+        <h2 class="group-title">Sieve Pro</h2>
+        <p class="hint mono" id="licenseStatus">Free version</p>
+        <div class="row">
+          <button type="button" class="btn btn-primary" id="openPro">GET PRO ($19, ONE-TIME)</button>
+          <button type="button" class="btn btn-small" id="deactivatePro" hidden>REMOVE LICENSE</button>
+        </div>
+      </section>
+
+      <section class="group">
+        <button type="button" class="link-btn link-btn-left" id="openAbout">ABOUT SIEVE</button>
+      </section>
+    </div>
+  </aside>
+
+  <!-- Closed sessions drawer -->
+  <aside class="drawer" id="sessionsDrawer" aria-label="Closed sessions" hidden>
+    <div class="drawer-head">
+      <span class="drawer-title">CLOSED SESSIONS</span>
+      <button type="button" class="btn btn-ghost" data-close-drawer>CLOSE</button>
+    </div>
+    <div class="drawer-body drawer-body-flush">
+      <p class="drawer-intro">Every time you save a brief and close tabs, the brief and the list of tabs land here. Restore puts the tabs back. The last 25 are kept.</p>
+      <ul class="archive-list" id="archiveList"></ul>
+      <p class="block-empty drawer-empty" id="archiveEmpty">Nothing here yet. Use SAVE BRIEF &amp; CLOSE under a brief and the tabs will show up here.</p>
+    </div>
+  </aside>
+
+  <dialog class="modal" id="proModal" aria-labelledby="proTitle">
+    <form method="dialog" class="modal-inner" id="proForm">
+      <div class="modal-head">
+        <span class="drawer-title" id="proTitle">SIEVE PRO</span>
+        <button type="button" class="btn btn-ghost" id="closePro">CLOSE</button>
+      </div>
+      <p class="modal-reason" id="proReason">Compare as many tabs as you like. One payment, yours to keep.</p>
+      <ul class="feature-list">
+        <li><span class="mono">01</span> Compare and combine any number of tabs with AI</li>
+        <li><span class="mono">02</span> Every future update, no extra charge</li>
+        <li><span class="mono">03</span> One key works in up to 3 browsers</li>
+      </ul>
+      <p class="price mono">$19 ONCE / NO SUBSCRIPTION / 14-DAY REFUND</p>
+      <a class="btn btn-primary btn-buy" id="buyLink" href="#" target="_blank" rel="noopener noreferrer" hidden>BUY SIEVE PRO ($19)</a>
+      <div class="key-block">
+        <label class="field">
+          <span>Already bought it? Paste the license key from your receipt email.</span>
+          <input type="text" id="licenseInput" placeholder="License key" spellcheck="false" autocomplete="off" required>
+        </label>
+        <p class="hint mono" id="proMessage" role="status"></p>
+        <div class="row row-split">
+          <button type="button" class="btn btn-ghost" id="proFreeBtn" hidden>USE 1 TAB FREE</button>
+          <button type="submit" class="btn" id="activateBtn">ACTIVATE KEY</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="aboutModal" aria-labelledby="aboutTitle">
+    <div class="modal-inner">
+      <div class="modal-head">
+        <span class="drawer-title" id="aboutTitle">ABOUT</span>
+        <button type="button" class="btn btn-ghost" id="closeAbout">CLOSE</button>
+      </div>
+      <div>
+        <p class="about-name">SIEVE</p>
+        <p class="about-version mono" id="aboutVersion"></p>
+      </div>
+      <p class="about-line">Turns your open tabs into a Markdown brief, so you can close them and get them back any time.</p>
+      <p class="about-privacy">Sieve keeps your settings, quotes and closed sessions in this browser. Page text goes only to the AI you pick (Ollama on this computer, Chrome's built-in AI, or your own server). <a href="https://dabloonery.com/sieve-privacy" target="_blank" rel="noopener noreferrer">Privacy policy</a></p>
+      <p class="about-source">Sieve is open source under the Apache 2.0 license. <a href="https://github.com/dabloonery/sieve" target="_blank" rel="noopener noreferrer">Source code on GitHub</a></p>
+      <a class="about-credit" href="https://dabloonery.com" target="_blank" rel="noopener noreferrer"><span class="studio-dot" aria-hidden="true"></span>Made by dabloonery</a>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

@@ -1,0 +1,19 @@
+# Release builds and store images live outside this repo
+*.zip
+*.crx
+*.pem
+_metadata/
+
+# Editors and OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*~
+
+# Local notes and secrets
+.env
+*.local.*
+node_modules/
