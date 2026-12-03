@@ -75,6 +75,10 @@ function registerContextMenu() {
       id: TRAY_MENU_ID,
       title: 'Save quote to Sieve',
       contexts: ['selection']
+    }, () => {
+      if (chrome.runtime.lastError) {
+        console.warn('[Sieve] Could not add the context menu:', chrome.runtime.lastError.message);
+      }
     });
   });
 }
@@ -153,7 +157,11 @@ async function appendToTray(rawText, tab) {
   await updateTrayBadge(trimmed.length);
 }
 
-chrome.runtime.onInstalled.addListener(async () => {
+chrome.runtime.onInstalled.addListener(() => {
+  onInstalled().catch((err) => console.warn('[Sieve] Install setup failed:', err));
+});
+
+async function onInstalled() {
   await enablePanelOnActionClick();
   registerContextMenu();
   await syncOllamaRules();
@@ -167,13 +175,15 @@ chrome.runtime.onInstalled.addListener(async () => {
   if (!Array.isArray(data.closedSessions)) defaults.closedSessions = [];
   if (Object.keys(defaults).length) await chrome.storage.local.set(defaults);
   await updateTrayBadge(Array.isArray(data.sieveTray) ? data.sieveTray.length : 0);
-});
+}
 
-chrome.runtime.onStartup.addListener(async () => {
-  await enablePanelOnActionClick();
-  await syncOllamaRules();
-  const { sieveTray } = await chrome.storage.local.get('sieveTray');
-  await updateTrayBadge(Array.isArray(sieveTray) ? sieveTray.length : 0);
+chrome.runtime.onStartup.addListener(() => {
+  (async () => {
+    await enablePanelOnActionClick();
+    await syncOllamaRules();
+    const { sieveTray } = await chrome.storage.local.get('sieveTray');
+    await updateTrayBadge(Array.isArray(sieveTray) ? sieveTray.length : 0);
+  })().catch((err) => console.warn('[Sieve] Startup setup failed:', err));
 });
 
 chrome.storage.onChanged.addListener((changes, area) => {
@@ -183,25 +193,29 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (before !== after) syncOllamaRules(after);
 });
 
-chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (info.menuItemId !== TRAY_MENU_ID || !tab) return;
-  // Prefer the live selection (keeps line breaks); fall back to Chrome's copy.
-  let text = '';
-  if (typeof tab.id === 'number' && tab.id >= 0) {
-    text = await getSelectionFromTab(tab.id, info.frameId);
-  }
-  if (!text) text = info.selectionText || '';
-  await appendToTray(text, tab);
+  (async () => {
+    // Prefer the live selection (keeps line breaks); fall back to Chrome's copy.
+    let text = '';
+    if (typeof tab.id === 'number' && tab.id >= 0) {
+      text = await getSelectionFromTab(tab.id, info.frameId);
+    }
+    if (!text) text = info.selectionText || '';
+    await appendToTray(text, tab);
+  })().catch((err) => console.warn('[Sieve] Could not save the quote:', err));
 });
 
-chrome.commands.onCommand.addListener(async (command, tab) => {
+chrome.commands.onCommand.addListener((command, tab) => {
   if (command !== TRAY_COMMAND) return;
-  let target = tab;
-  if (!target || typeof target.id !== 'number') {
-    const [active] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-    target = active;
-  }
-  if (!target || typeof target.id !== 'number' || !/^(https?|file):/i.test(target.url || '')) return;
-  const text = await getSelectionFromTab(target.id);
-  await appendToTray(text, target);
+  (async () => {
+    let target = tab;
+    if (!target || typeof target.id !== 'number') {
+      const [active] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+      target = active;
+    }
+    if (!target || typeof target.id !== 'number' || !/^(https?|file):/i.test(target.url || '')) return;
+    const text = await getSelectionFromTab(target.id);
+    await appendToTray(text, target);
+  })().catch((err) => console.warn('[Sieve] Could not save the quote:', err));
 });
