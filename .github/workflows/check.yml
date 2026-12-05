@@ -1,0 +1,26 @@
+name: Check
+
+# Pull requests, and main after a merge (as in Tirekick and Easement).
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Syntax check of every script that ships. Sieve has no build step and no dependencies.
+      - run: for f in background.js sidepanel.js; do node --check "$f"; done
+      # Builds the store zip and checks it (scripts/pack.mjs): files present, sizes, summary length, script-src 'self',
+      # no eval or remote scripts, no payment code.
+      - run: node scripts/pack.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sieve-zip
+          path: dist/sieve-*.zip
+          retention-days: 14

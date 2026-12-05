@@ -1,0 +1,72 @@
+[
+ {
+  "host": "lisbon-guide.example",
+  "path": "/alfama",
+  "title": "Alfama in a day: a slow walking route",
+  "site": "Lisbon Guide",
+  "color": "#2e6b8a"
+ },
+ {
+  "host": "tram28.example",
+  "path": "/ride",
+  "title": "Riding Tram 28 without the queue",
+  "site": "Tram 28 Tips",
+  "color": "#c9962b"
+ },
+ {
+  "host": "pasteis.example",
+  "path": "/best",
+  "title": "Where to find the best past\u00e9is de nata",
+  "site": "Pastry Atlas",
+  "color": "#a2552c"
+ },
+ {
+  "host": "casa-azul.example",
+  "path": "/rooms",
+  "title": "Casa Azul guesthouse: rooms and prices",
+  "site": "Casa Azul",
+  "color": "#3b5cad"
+ },
+ {
+  "host": "lisboa-card.example",
+  "path": "/",
+  "title": "Lisboa Card: what it covers",
+  "site": "Lisboa Card",
+  "color": "#2d7a4f"
+ },
+ {
+  "host": "videohub.example",
+  "path": "/watch/lisbon-walk",
+  "title": "Lisbon in 4 minutes (walking tour)",
+  "site": "VideoHub",
+  "color": "#9b2c2c"
+ },
+ {
+  "host": "jsmr.example",
+  "path": "/article/10.5555/jsmr.2025.0412",
+  "title": "A 20-minute afternoon nap improves word-list recall in university students: a randomized trial",
+  "site": "Journal of Sleep and Memory Research",
+  "color": "#1f4e79"
+ },
+ {
+  "host": "preprints.example",
+  "path": "/2026.02.22.551203",
+  "title": "No effect of brief daytime naps on next-day recall in older adults",
+  "site": "preprints.example",
+  "color": "#6b2f4f"
+ },
+ {
+  "host": "psych-university.example",
+  "path": "/news/2026/napping-meta-analysis",
+  "title": "What 31 studies say about napping and memory",
+  "site": "Faculty of Psychology",
+  "color": "#2f5d3a"
+ },
+ {
+  "host": "energyagency.example",
+  "path": "/reports/heat-pump-field-trial-2025",
+  "title": "Heat pumps in existing homes: results of the 2024-2025 field trial",
+  "site": "National Energy Agency",
+  "color": "#3c4f6b"
+ }
+]
