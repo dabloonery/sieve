@@ -83,7 +83,7 @@ Plain JavaScript, HTML and CSS. No framework, no bundler, no build step.
 
 With more than one tab, Sieve asks the model for a short note on each page first, then writes the final note from those. That keeps small local models (3B to 8B) on track.
 
-A paid Pro option may come back in a later version. Its code is in `sidepanel.js` and is switched off (`PRO_ENABLED = false`). Every feature is free in 1.0.
+Every feature is free. Sieve has no paid tier, no license key and no payments.
 
 ## Bugs and ideas
 

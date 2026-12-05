@@ -13,7 +13,6 @@
     <header class="topbar">
       <div class="brand">
         <span class="wordmark">SIEVE</span>
-        <span class="tier" id="tierBadge" hidden>PRO</span>
       </div>
       <button type="button" class="conn-pill" id="connPill" title="Click to change the AI provider">
         <span class="conn-dot" aria-hidden="true"></span>
@@ -62,7 +61,6 @@
       <div class="run-block run-dock" id="runDock">
         <button type="button" class="btn btn-run" id="runBtn" title="Shortcut: Ctrl+Enter (Cmd+Enter on Mac)">DISTILL 1 TAB</button>
         <p class="workload" id="workload" aria-live="polite"></p>
-        <p class="run-note" id="tierNote" hidden></p>
       </div>
       <div class="status is-idle" id="statusBlock" role="status">
         <div class="status-line">
@@ -298,15 +296,6 @@
         </div>
       </details>
 
-      <section class="group" id="proGroup" hidden>
-        <h2 class="group-title">Sieve Pro</h2>
-        <p class="hint mono" id="licenseStatus">Free version</p>
-        <div class="row">
-          <button type="button" class="btn btn-primary" id="openPro">GET PRO ($19, ONE-TIME)</button>
-          <button type="button" class="btn btn-small" id="deactivatePro" hidden>REMOVE LICENSE</button>
-        </div>
-      </section>
-
       <section class="group">
         <button type="button" class="link-btn link-btn-left" id="openAbout">ABOUT SIEVE</button>
       </section>
@@ -325,34 +314,6 @@
       <p class="block-empty drawer-empty" id="archiveEmpty">Nothing here yet. Use SAVE BRIEF &amp; CLOSE under a brief and the tabs will show up here.</p>
     </div>
   </aside>
-
-  <dialog class="modal" id="proModal" aria-labelledby="proTitle">
-    <form method="dialog" class="modal-inner" id="proForm">
-      <div class="modal-head">
-        <span class="drawer-title" id="proTitle">SIEVE PRO</span>
-        <button type="button" class="btn btn-ghost" id="closePro">CLOSE</button>
-      </div>
-      <p class="modal-reason" id="proReason">Compare as many tabs as you like. One payment, yours to keep.</p>
-      <ul class="feature-list">
-        <li><span class="mono">01</span> Compare and combine any number of tabs with AI</li>
-        <li><span class="mono">02</span> Every future update, no extra charge</li>
-        <li><span class="mono">03</span> One key works in up to 3 browsers</li>
-      </ul>
-      <p class="price mono">$19 ONCE / NO SUBSCRIPTION / 14-DAY REFUND</p>
-      <a class="btn btn-primary btn-buy" id="buyLink" href="#" target="_blank" rel="noopener noreferrer" hidden>BUY SIEVE PRO ($19)</a>
-      <div class="key-block">
-        <label class="field">
-          <span>Already bought it? Paste the license key from your receipt email.</span>
-          <input type="text" id="licenseInput" placeholder="License key" spellcheck="false" autocomplete="off" required>
-        </label>
-        <p class="hint mono" id="proMessage" role="status"></p>
-        <div class="row row-split">
-          <button type="button" class="btn btn-ghost" id="proFreeBtn" hidden>USE 1 TAB FREE</button>
-          <button type="submit" class="btn" id="activateBtn">ACTIVATE KEY</button>
-        </div>
-      </div>
-    </form>
-  </dialog>
 
   <dialog class="modal" id="aboutModal" aria-labelledby="aboutTitle">
     <div class="modal-inner">
