@@ -1,4 +1,5 @@
-# Release builds and store images live outside this repo
+# Release builds (node scripts/pack.mjs writes dist/)
+dist/
 *.zip
 *.crx
 *.pem
