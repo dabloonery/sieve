@@ -157,9 +157,8 @@ chrome.runtime.onInstalled.addListener(async () => {
   await enablePanelOnActionClick();
   registerContextMenu();
   await syncOllamaRules();
-  const data = await chrome.storage.local.get(['isPro', 'sieveTray', 'closedSessions', 'firstVersion']);
+  const data = await chrome.storage.local.get(['sieveTray', 'closedSessions', 'firstVersion']);
   const defaults = {};
-  if (typeof data.isPro !== 'boolean') defaults.isPro = false;
   // The version Sieve was first installed at, so a later release can treat
   // people who started on the all-free 1.0 differently. Never overwritten.
   if (typeof data.firstVersion !== 'string') defaults.firstVersion = chrome.runtime.getManifest().version;

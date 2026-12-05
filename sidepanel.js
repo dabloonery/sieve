@@ -34,8 +34,6 @@ const LIMITS = {
   storageSoftLimit: 8 * 1024 * 1024, // prune before Chrome's 10 MB local quota
   wakeTimeoutMs: 15000,  // how long to wait for a sleeping tab to load
   scriptTimeoutMs: 8000, // how long one page read may take
-  freeComparisons: 3,    // multi-tab AI briefs a free user gets to try Pro
-  licenseRecheckDays: 30, // quiet online re-check of a Pro license
   customChars: 1500,     // custom instructions, per format
   metaTimeoutMs: 3000    // Links & Quotes Only: how long one page-details read may take
 };
@@ -82,36 +80,18 @@ function dedupeLines(md) {
   }).join('\n');
 }
 
-// AI formats are free for one tab and Pro for 2+ tabs, after LIMITS.freeComparisons
-// free tries (proAlways stays false so free users always get one real AI result).
-// Links & Quotes Only, Save & Close and custom instructions are free for any number of tabs.
+// Every format works on any number of tabs. Links & Quotes Only needs no AI.
 const MODES = {
-  synthesis: { label: 'Cross-Tab Comparison', ai: true, proAlways: false },
-  actions: { label: 'Action & Deadline Checklist', ai: true, proAlways: false },
-  claims: { label: 'Claims & Citations Table', ai: true, proAlways: false },
-  dump: { label: 'Links & Quotes Only', ai: false, proAlways: false }
+  synthesis: { label: 'Cross-Tab Comparison', ai: true },
+  actions: { label: 'Action & Deadline Checklist', ai: true },
+  claims: { label: 'Claims & Citations Table', ai: true },
+  dump: { label: 'Links & Quotes Only', ai: false }
 };
 
 // Appended to every LLM prompt so output reads like notes, not a chat reply.
 // It must not ask for [Title](URL) links: the per-tab pass has no tags to cite,
 // and small models copied that example literally into their notes.
 const NO_FLUFF_RULE = "Start immediately with the first Markdown heading, table, or bullet point. Do NOT include conversational intros ('Here is a summary', 'Sure!') or sign-offs. Be concise and copy numbers and dates exactly. When the material gives source tags like [S1], cite with those tags. Never write URLs or Markdown links yourself.";
-
-// Polar licensing. The customer-portal license endpoints are made for public
-// clients and need no secret, only the key and your organization ID. Keys are
-// scoped to that organization, so keys from other Polar sellers are refused.
-const DEV_LICENSE_KEY = 'SIEVE-DEV-LOCAL';
-// Store installs always carry update_url in their manifest; unpacked ones do not.
-const IS_UNPACKED = !('update_url' in chrome.runtime.getManifest());
-const POLAR_API_BASE = 'https://api.polar.sh/v1/customer-portal/license-keys';
-const POLAR_ORIGIN = 'https://api.polar.sh/*';
-const POLAR_ORG_ID = '06f63564-32f0-4fce-be84-d08230ab7ccb';
-const POLAR_CHECKOUT_URL = 'https://buy.polar.sh/polar_cl_31kp7dtS83MCbVBVryermH6IwWvgh2PtHC5py0kfoin';
-const PRO_PRICE = '$19';
-// Sieve 1.0 ships with no paid tier: every feature is free and no Pro, license
-// or Buy screen is shown. The Polar code below stays in place, unused, for a
-// later release. Set to true to bring Pro back.
-const PRO_ENABLED = false;
 
 // When the saved Ollama model is not installed, pick the first of these that
 // is (the models tested with the eval kit, best first), else the first one.
@@ -123,8 +103,6 @@ const PREFERRED_OLLAMA_MODELS = ['qwen3:4b-instruct-2507', 'qwen3:8b', 'llama3.2
 
 const state = {
   settings: { ...DEFAULT_SETTINGS },
-  isPro: false,
-  license: null,
   windowId: null,
   tabs: [],
   checked: new Set(),
@@ -155,7 +133,6 @@ const state = {
   pendingRetry: null,
   errorAction: null,        // 'settings' when the AI provider failed
   lastClosed: null,         // id of the session just saved, for the undo notice
-  freeUsed: 0,              // multi-tab AI briefs used from the free tries
   tipShown: false           // the one-time "tick more tabs" tip
 };
 
@@ -306,7 +283,7 @@ function tabUrl(tab) {
    ========================================================================= */
 
 async function loadState() {
-  const data = await chrome.storage.local.get(['settings', 'isPro', 'license', 'lastResult', 'sieveTray', 'closedSessions', 'customInstructions', 'customPrompts', 'freeComparisonsUsed', 'multiTabTipShown', 'howItWorksDone', 'tabListFolded']);
+  const data = await chrome.storage.local.get(['settings', 'lastResult', 'sieveTray', 'closedSessions', 'customInstructions', 'customPrompts', 'multiTabTipShown', 'howItWorksDone', 'tabListFolded']);
   state.listFolded = data.tabListFolded === true;
   state.howItWorksDone = data.howItWorksDone === true;
   state.settings = { ...DEFAULT_SETTINGS, ...(data.settings || {}) };
@@ -317,18 +294,10 @@ async function loadState() {
   }
   if (!state.settings.obsidian && state.settings.closeExport === 'obsidian') state.settings.closeExport = 'copy';
   if (!MODES[state.settings.outputMode]) state.settings.outputMode = 'synthesis';
-  state.isPro = data.isPro === true;
-  state.license = data.license || null;
-  if (state.license && state.license.dev && !IS_UNPACKED) {
-    state.isPro = false;
-    state.license = null;
-    await chrome.storage.local.set({ isPro: false, license: null });
-  }
   state.customPrompts = data.customInstructions && typeof data.customInstructions === 'object' ? data.customInstructions : {};
   // 1.5.0 stored full replacement prompts, which dropped the multi-tab sections.
   // Custom instructions are now added on top of the format, so the old copies go.
   if (data.customPrompts !== undefined) await chrome.storage.local.remove('customPrompts');
-  state.freeUsed = Number.isFinite(data.freeComparisonsUsed) ? Math.max(0, data.freeComparisonsUsed) : 0;
   state.tipShown = data.multiTabTipShown === true;
   state.tray = Array.isArray(data.sieveTray) ? data.sieveTray : [];
   state.sessions = Array.isArray(data.closedSessions) ? data.closedSessions : [];
@@ -460,37 +429,6 @@ async function checkConnection() {
     state.connection = normalizeBase(s.openaiBaseUrl) && s.openaiModel ? 'ready' : 'not-set';
   }
   renderConnection();
-}
-
-function renderTier() {
-  if (!PRO_ENABLED) {
-    document.body.classList.remove('is-pro');
-    els.tierBadge.hidden = true;
-    els.proGroup.hidden = true;
-    renderPromptEditor();
-    updateRunControls();
-    return;
-  }
-  els.proGroup.hidden = false;
-  document.body.classList.toggle('is-pro', state.isPro);
-  els.tierBadge.hidden = !state.isPro;
-  if (state.isPro) {
-    const dev = state.license && state.license.dev;
-    els.licenseStatus.textContent = dev
-      ? 'Pro is on (developer test key)'
-      : `Pro is on (key ending ${String(state.license?.key || '').slice(-6) || 'unknown'})`;
-    els.licenseStatus.className = 'hint mono ok';
-    els.openPro.hidden = true;
-    els.deactivatePro.hidden = false;
-  } else {
-    const left = freeLeft();
-    els.licenseStatus.textContent = `Free version: every format works on one tab. ${left ? `${plural(left, 'free comparison')} of several tabs left.` : 'Your free comparisons of several tabs are used up.'}`;
-    els.licenseStatus.className = 'hint mono';
-    els.openPro.hidden = false;
-    els.deactivatePro.hidden = true;
-  }
-  renderPromptEditor();
-  updateRunControls();
 }
 
 function renderPromptEditor() {
@@ -996,25 +934,12 @@ function flashPanel(panel) {
    Mode selector + run controls
    ========================================================================= */
 
-function freeLeft() {
-  return Math.max(0, LIMITS.freeComparisons - state.freeUsed);
-}
-
 function planRun() {
   const mode = state.settings.outputMode;
   const tabs = checkedTabs();
   const trayCount = state.tray.length;
   const multi = tabs.length > 1;
-  const proRun = PRO_ENABLED && MODES[mode].ai && (MODES[mode].proAlways || multi) && !state.isPro;
-  const usesFree = proRun && !MODES[mode].proAlways && freeLeft() > 0;
-  const needsPro = proRun && !usesFree;
-  return { mode, tabs, trayCount, multi, needsPro, usesFree };
-}
-
-async function useFreeComparison() {
-  state.freeUsed += 1;
-  await storageSet({ freeComparisonsUsed: state.freeUsed });
-  renderTier();
+  return { mode, tabs, trayCount, multi };
 }
 
 function renderRunButton() {
@@ -1091,16 +1016,10 @@ function estimateWorkload(plan) {
 }
 
 function updateRunControls() {
-  if (!els.tierNote) return;
+  if (!els.runBtn) return;
   const plan = planRun();
   els.closeTabsBtn.disabled = state.running || plan.tabs.length === 0;
   els.formatDesc.textContent = FORMAT_DESC[plan.mode];
-  if (PRO_ENABLED && MODES[plan.mode].ai) {
-    const tag = document.createElement('span');
-    tag.className = 'pro-tag';
-    tag.textContent = 'PRO FOR 2+ TABS';
-    els.formatDesc.appendChild(tag);
-  }
   if (state.running) {
     els.runBtn.disabled = false;
     els.runBtn.classList.add('is-running');
@@ -1118,7 +1037,6 @@ function updateRunControls() {
     els.runBtn.title = 'Opens Settings, where you can pick an AI.';
     els.workload.textContent = 'This format needs AI, and none is set up yet. Settings shows the free options. Links & Quotes Only works without AI.';
     els.workload.hidden = false;
-    els.tierNote.hidden = true;
     return;
   }
   let label;
@@ -1131,15 +1049,6 @@ function updateRunControls() {
   const workload = estimateWorkload(plan);
   els.workload.textContent = workload;
   els.workload.hidden = !workload;
-  els.tierNote.hidden = !plan.needsPro && !plan.usesFree;
-  els.tierNote.classList.toggle('is-block', !!plan.needsPro);
-  if (plan.needsPro) els.tierNote.textContent = 'Reading 2 or more tabs with AI is part of Sieve Pro. Tick one tab to run it free, or pick Links & Quotes Only, which is free for any number of tabs.';
-  else if (plan.usesFree) {
-    const left = freeLeft();
-    els.tierNote.textContent = left === LIMITS.freeComparisons
-      ? `Comparing several tabs is part of Sieve Pro. You can try it free ${left} times.`
-      : `Comparing several tabs is part of Sieve Pro. ${left === 1 ? 'This is your last free try.' : `${left} free tries left.`}`;
-  }
 }
 
 function setRunning(running, controller = null) {
@@ -2530,13 +2439,6 @@ async function runSieve() {
     setStatus('Tick at least one tab, or save a quote first.');
     return;
   }
-  if (plan.needsPro) {
-    openProModal(MODES[mode].proAlways
-      ? `${MODES[mode].label} is part of Sieve Pro.`
-      : `Reading ${tabs.length} tabs at once is part of Sieve Pro, and your ${LIMITS.freeComparisons} free tries are used up. With one tab, every format is free.`, { offerFree: true });
-    return;
-  }
-
   // Ask Chrome for access in the same click, before anything is awaited.
   const wanted = [];
   // Links & Quotes Only never asks: it stays instant and lists what it can.
@@ -2703,18 +2605,7 @@ async function runSieve() {
         ? ' The model kept repeating itself, so Sieve stopped it early. A larger model in Settings may do better.'
         : ' The answer ran very long, so Sieve stopped it early.';
     }
-    if (plan.usesFree) {
-      await useFreeComparison();
-      const left = freeLeft();
-      if (left) doneNote += ` ${plural(left, 'free comparison')} left.`;
-      else {
-        state.notice = {
-          lines: [`That was your last free comparison of several tabs. Sieve Pro keeps it working on any number of tabs for ${PRO_PRICE}, paid once.`],
-          actionLabel: 'SEE SIEVE PRO',
-          action: 'open-pro'
-        };
-      }
-    } else if (!state.isPro && tabs.length === 1 && !state.tipShown) {
+    if (tabs.length === 1 && !state.tipShown) {
       state.tipShown = true;
       storageSet({ multiTabTipShown: true }).catch(() => {});
       state.notice = { lines: ['Tip: tick more tabs to compare them in one brief.'] };
@@ -3194,128 +3085,6 @@ function openAboutModal() {
 }
 
 /* =========================================================================
-   Pro license (Polar)
-   ========================================================================= */
-
-let proOpener = null;
-
-function openProModal(reason, { offerFree = false } = {}) {
-  proOpener = document.activeElement;
-  els.proFreeBtn.hidden = !offerFree;
-  els.proReason.textContent = reason || 'Compare as many tabs as you like. One payment, yours to keep.';
-  els.proMessage.textContent = '';
-  els.proMessage.className = 'hint mono';
-  els.licenseInput.value = '';
-  els.buyLink.hidden = !POLAR_CHECKOUT_URL;
-  if (POLAR_CHECKOUT_URL) els.buyLink.href = POLAR_CHECKOUT_URL;
-  els.activateBtn.classList.toggle('btn-primary', !POLAR_CHECKOUT_URL);
-  if (!els.proModal.open) els.proModal.showModal();
-  (POLAR_CHECKOUT_URL ? els.buyLink : els.licenseInput).focus();
-}
-
-function instanceName() {
-  const platform = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || 'browser';
-  return `Sieve Chrome extension (${platform})`;
-}
-
-function polarPost(path, body) {
-  return fetch(`${POLAR_API_BASE}/${path}`, {
-    method: 'POST',
-    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-    body: JSON.stringify({ organization_id: POLAR_ORG_ID, ...body }),
-    signal: AbortSignal.timeout(15000)
-  });
-}
-
-// Keys are pasted from a receipt email, so drop spaces, line breaks, invisible
-// characters and wrapping quotes. Polar keys (SIEVE_ or SIEVE- plus a UUID)
-// never contain any of those. Only an exact SIEVE-DEV-LOCAL is the dev key.
-function cleanLicenseKey(raw) {
-  return String(raw || '').replace(/[\s\u200B-\u200D\uFEFF]+/g, '').replace(/^["'`]+|["'`]+$/g, '');
-}
-
-async function activateLicense(rawKey) {
-  const key = cleanLicenseKey(rawKey);
-  if (!key) throw new Error('Paste your license key first.');
-  if (key === DEV_LICENSE_KEY && IS_UNPACKED) {
-    await setPro({ key, activationId: null, dev: true, activatedAt: new Date().toISOString() });
-    return 'Test key accepted. Pro is on in this browser.';
-  }
-  if (!POLAR_ORG_ID) throw new Error('License activation is not set up in this copy of Sieve yet.');
-  let res;
-  try {
-    res = await polarPost('activate', { key, label: instanceName() });
-  } catch (err) {
-    throw new Error(err && err.name === 'TimeoutError' ? 'The license server timed out. Try again.' : 'Could not reach the license server. Check your connection.');
-  }
-  if (res.status === 404) throw new Error('That key was not found. Check it against your receipt email.');
-  if (res.status === 403) throw new Error('This key could not be turned on. It may have been refunded, or it is already in use in 3 browsers. Remove it in Settings on another browser and try again. If that browser is gone, contact support from the Sieve page in the Chrome Web Store and the key will be reset.');
-  if (res.status === 422) throw new Error('That does not look like a Sieve license key.');
-  let data;
-  try {
-    data = await res.json();
-  } catch {
-    throw new Error(`The license server returned an unexpected response (HTTP ${res.status}).`);
-  }
-  if (!res.ok || !data.id) throw new Error(`Activation failed (HTTP ${res.status}).`);
-  const now = new Date().toISOString();
-  await setPro({ key, activationId: data.id, dev: false, activatedAt: now, checkedAt: now });
-  return 'License activated. Thank you for supporting Sieve.';
-}
-
-// Quiet re-check every LIMITS.licenseRecheckDays, only when online and only if
-// Chrome already lets Sieve reach Polar. Pro is removed only when Polar says the
-// key or this activation no longer exists (refund, or removed elsewhere).
-// Being offline, a timeout or a server error never turns Pro off.
-async function recheckLicense() {
-  const lic = state.license;
-  if (!PRO_ENABLED || !state.isPro || !lic || lic.dev || !lic.key || !lic.activationId || !POLAR_ORG_ID) return;
-  if (!navigator.onLine || !isOriginCovered(POLAR_ORIGIN)) return;
-  const last = Date.parse(lic.checkedAt || lic.activatedAt || '') || 0;
-  if (Date.now() - last < LIMITS.licenseRecheckDays * 86400000) return;
-  let res;
-  try {
-    res = await polarPost('validate', { key: lic.key, activation_id: lic.activationId });
-  } catch {
-    return;
-  }
-  if (res.ok) {
-    const license = { ...lic, checkedAt: new Date().toISOString() };
-    state.license = license;
-    await chrome.storage.local.set({ license });
-  } else if (res.status === 404) {
-    state.isPro = false;
-    state.license = null;
-    await chrome.storage.local.set({ isPro: false, license: null });
-    renderTier();
-    setStatus('Your Sieve Pro license is no longer active (refunded, or removed from this browser elsewhere), so Pro is off here.');
-  }
-}
-
-async function setPro(license) {
-  state.isPro = true;
-  state.license = license;
-  await chrome.storage.local.set({ isPro: true, license });
-  renderTier();
-}
-
-async function deactivateLicense() {
-  const lic = state.license;
-  if (lic && !lic.dev && lic.key && lic.activationId && POLAR_ORG_ID) {
-    try {
-      await polarPost('deactivate', { key: lic.key, activation_id: lic.activationId });
-    } catch (err) {
-      console.warn('[Sieve] Remote deactivation failed; clearing local license anyway.', err);
-    }
-  }
-  state.isPro = false;
-  state.license = null;
-  await chrome.storage.local.set({ isPro: false, license: null });
-  renderTier();
-  setStatus('License removed from this browser.');
-}
-
-/* =========================================================================
    Settings drawer
    ========================================================================= */
 
@@ -3698,13 +3467,13 @@ function bindEvents() {
   els.scrim.addEventListener('click', () => closeDrawer());
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.altKey) {
-      if (els.proModal.open || els.aboutModal.open || !els.welcome.hidden) return;
+      if (els.aboutModal.open || !els.welcome.hidden) return;
       if (e.target.closest && e.target.closest('.drawer')) return;
       e.preventDefault();
       if (!state.running) runSieve();
       return;
     }
-    if (e.key !== 'Escape' || els.proModal.open || els.aboutModal.open) return;
+    if (e.key !== 'Escape' || els.aboutModal.open) return;
     if (state.running) {
       e.preventDefault();
       stopRun();
@@ -3828,10 +3597,6 @@ function bindEvents() {
       runSieve();
       return;
     }
-    if (state.notice && state.notice.action === 'open-pro') {
-      openProModal();
-      return;
-    }
     if (state.notice && state.notice.action === 'undo-close') {
       const session = state.sessions.find((s) => s.id === state.lastClosed);
       state.notice = null;
@@ -3939,47 +3704,11 @@ function bindEvents() {
     aboutOpener = null;
   });
 
-  // License
-  els.openPro.addEventListener('click', () => openProModal());
-  els.closePro.addEventListener('click', () => els.proModal.close());
-  els.proFreeBtn.addEventListener('click', () => {
-    // Keep one tab ticked (the active one if it is ticked) and run it free.
-    const keep = checkedTabs().find((t) => t.active) || checkedTabs()[0];
-    state.checked = new Set(keep ? [keep.id] : []);
-    state.userTouchedSelection = true;
-    renderTabs();
-    els.proModal.close();
-    const back = proOpener && proOpener.isConnected && !proOpener.disabled ? proOpener : els.runBtn;
-    back.focus();
-    setStatus('One tab ticked. Press Distill or Save & Close to run it free.');
-  });
   els.errorAction.addEventListener('click', () => openSettings(els.errorAction));
-  els.deactivatePro.addEventListener('click', deactivateLicense);
   els.promptMode.addEventListener('change', renderPromptEditor);
   els.promptSave.addEventListener('click', () => savePrompt().catch((err) => { els.promptState.textContent = err.message; }));
   els.promptReset.addEventListener('click', () => resetPrompt().catch((err) => { els.promptState.textContent = err.message; }));
   els.promptText.addEventListener('input', () => { els.promptState.textContent = 'NOT SAVED'; });
-  els.proForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const isDevKey = cleanLicenseKey(els.licenseInput.value) === DEV_LICENSE_KEY && IS_UNPACKED;
-    const reach = isDevKey || !POLAR_ORG_ID ? Promise.resolve(true) : requestOrigins([POLAR_ORIGIN]);
-    els.activateBtn.disabled = true;
-    els.proMessage.textContent = 'Checking your key...';
-    els.proMessage.className = 'hint mono';
-    try {
-      if (!(await reach)) throw new Error('Sieve needs your OK to contact the license server (api.polar.sh) once.');
-      await refreshGrantedOrigins();
-      const msg = await activateLicense(els.licenseInput.value);
-      els.proMessage.textContent = msg;
-      els.proMessage.className = 'hint mono ok';
-      setTimeout(() => { if (els.proModal.open) els.proModal.close(); }, 1100);
-    } catch (err) {
-      els.proMessage.textContent = err.message;
-      els.proMessage.className = 'hint mono error';
-    } finally {
-      els.activateBtn.disabled = false;
-    }
-  });
 }
 
 function bindLiveListeners() {
@@ -4029,15 +3758,6 @@ function bindLiveListeners() {
     if (changes.closedSessions) {
       state.sessions = Array.isArray(changes.closedSessions.newValue) ? changes.closedSessions.newValue : [];
       renderArchive();
-    }
-    if (changes.freeComparisonsUsed) {
-      state.freeUsed = Number(changes.freeComparisonsUsed.newValue) || 0;
-      renderTier();
-    }
-    if (changes.isPro || changes.license) {
-      if (changes.isPro) state.isPro = changes.isPro.newValue === true;
-      if (changes.license) state.license = changes.license.newValue || null;
-      renderTier();
     }
   });
 }
@@ -4143,20 +3863,20 @@ async function finishWelcome() {
 
 function cacheElements() {
   [
-    'runDock', 'tierBadge', 'connPill', 'connText', 'openSettings', 'openSessions', 'sessionsCount', 'scroll',
+    'runDock', 'connPill', 'connText', 'openSettings', 'openSessions', 'sessionsCount', 'scroll',
     'tabsPanel', 'tabsCount', 'selectAll', 'tabsFold', 'tabsFoldMark', 'tabsBody', 'tabsSummary', 'tabsSummaryText', 'tabsShowAll',
     'tabFind', 'tabFindWrap', 'tabsNoMatch', 'showPinned', 'tabList', 'tabsEmpty',
     'trayPanel', 'trayCount', 'clearTray', 'trayList', 'trayEmpty',
-    'formatDesc', 'runBtn', 'workload', 'tierNote', 'statusDot', 'statusText', 'progress', 'progressFill',
+    'formatDesc', 'runBtn', 'workload', 'statusDot', 'statusText', 'progress', 'progressFill',
     'notesPanel', 'notesCount', 'notesList', 'output', 'emptyState', 'hideHowItWorks', 'noticeBox', 'noticeText', 'noticeAction',
-    'errorBox', 'errorWrap', 'errorAction', 'statusBlock', 'app', 'proFreeBtn', 'markdown', 'sourcesList', 'archiveList', 'archiveEmpty',
+    'errorBox', 'errorWrap', 'errorAction', 'statusBlock', 'app', 'markdown', 'sourcesList', 'archiveList', 'archiveEmpty',
     'exportBar', 'exportRow', 'copyBtn', 'pdfBtn', 'downloadBtn', 'obsidianBtn', 'useObsidian', 'obsidianFields', 'closeTabsBtn', 'closeTabsLabel',
     'welcome', 'welcomeStart', 'welcomeHint', 'showWelcome',
     'scrim', 'settingsDrawer', 'sessionsDrawer', 'ollamaModelSelect', 'refreshModels', 'ollamaStatus',
-    'checkBuiltin', 'prepareBuiltin', 'builtinStatus', 'licenseStatus', 'openPro', 'deactivatePro',
+    'checkBuiltin', 'prepareBuiltin', 'builtinStatus',
     'promptMode', 'promptText', 'promptSave', 'promptReset', 'promptState',
     'openAbout', 'aboutModal', 'aboutVersion', 'closeAbout',
-    'proGroup', 'proModal', 'proForm', 'closePro', 'proReason', 'licenseInput', 'proMessage', 'buyLink', 'activateBtn', 'toast'
+    'toast'
   ].forEach((id) => {
     els[id] = $(id);
     if (!els[id]) console.warn('[Sieve] Missing element:', id);
@@ -4175,8 +3895,8 @@ async function init() {
   applyTheme();
   renderSettingsForm();
   updateProviderLine();
-  renderTier();
-  recheckLicense().catch((err) => console.warn('[Sieve] License re-check skipped:', err));
+  renderPromptEditor();
+  updateRunControls();
   await refreshTabs({ initial: true });
   applyListFold();
   renderTray();
