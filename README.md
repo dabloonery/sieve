@@ -15,7 +15,7 @@ Sieve is free. It has no account, no server and no analytics.
 
 More at [dabloonery.com/sieve](https://dabloonery.com/sieve).
 
-![Four research tabs and the comparison Sieve wrote with a local model.](docs/compare-with-ai.png)
+![Three research tabs and the comparison Sieve wrote with a local model.](docs/compare-with-ai.png)
 
 The pages in these screenshots are made up.
 
@@ -84,6 +84,11 @@ Plain JavaScript, HTML and CSS. No framework, no bundler, no build step.
 With more than one tab, Sieve asks the model for a short note on each page first, then writes the final note from those. That keeps small local models (3B to 8B) on track.
 
 Every feature is free. Sieve has no paid tier, no license key and no payments.
+
+| Also here | What it's for |
+| --- | --- |
+| `scripts/pack.mjs` | `node scripts/pack.mjs` checks the package and writes `dist/sieve-<version>.zip` for the stores. GitHub Actions runs it, and a syntax check, on every pull request. |
+| `store/` | The store screenshots and promo tiles, and the script that redraws them from the real panel (see `store/README.md`). |
 
 ## Bugs and ideas
 
