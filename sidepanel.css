@@ -96,7 +96,7 @@ kbd {
 :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
 
 /* Shared label style: section titles, counters, badges, buttons */
-.block-title, .counter, .drawer-title, .tier, .pro-tag, .flag, .conn-pill, .tool,
+.block-title, .counter, .drawer-title, .flag, .conn-pill, .tool,
 .btn, .link-btn, .empty-kicker, .group-title, .workload, .status-line, .block-link-go {
   font-family: var(--font-mono);
   text-transform: uppercase;
@@ -127,18 +127,6 @@ kbd {
 }
 .brand { display: flex; align-items: center; gap: 7px; margin-right: auto; }
 .wordmark { font: 700 14px/1 var(--font-mono); letter-spacing: 0.3em; }
-.tier, .pro-tag {
-  font-size: 9px;
-  line-height: 14px;
-  padding: 0 4px;
-  border: 1px solid currentColor;
-  border-radius: var(--radius);
-  white-space: nowrap;
-  color: var(--ink-muted);
-  font-weight: 600;
-}
-body.is-pro .pro-tag { display: none; }
-
 .conn-pill {
   display: inline-flex;
   align-items: center;
@@ -436,7 +424,6 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-signal)
 .format-opt:has(input:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 .format-opt:has(input:disabled) { cursor: default; }
 .format-desc { margin: 7px 0 0; font-size: 12.5px; color: var(--ink-muted); line-height: 1.45; }
-.format-desc .pro-tag { margin-left: 4px; vertical-align: 1px; }
 
 .run-block { display: flex; flex-direction: column; gap: 6px; }
 /* The run button floats at the bottom of the panel while the tab list is long. */
@@ -463,8 +450,6 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-signal)
 .btn-run.is-running { background: transparent; color: var(--accent-text); border-style: dashed; }
 .btn-run.is-running:hover:not(:disabled) { background: var(--bg-elevated); filter: none; }
 .workload { margin: 0; font-size: 10px; font-weight: 500; color: var(--ink-muted); letter-spacing: 0.03em; text-transform: none; }
-.run-note { margin: 0; font-size: 12px; color: var(--ink-muted); line-height: 1.45; }
-.run-note.is-block { padding-left: 8px; border-left: 2px solid var(--accent-signal); color: var(--ink-primary); }
 
 /* ---------- Status ---------- */
 .status { display: flex; flex-direction: column; gap: 5px; margin-top: -4px; }
@@ -711,7 +696,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-signal)
 .choice-desc { font-size: 12px; color: var(--ink-muted); line-height: 1.4; }
 .welcome-foot { padding: 10px var(--gutter) 12px; border-top: 1px solid var(--ink-primary); }
 
-/* ---------- Pro modal ---------- */
+/* ---------- Modal ---------- */
 .modal {
   border: 1px solid var(--ink-primary);
   border-radius: var(--radius);
@@ -723,16 +708,6 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-signal)
 .modal::backdrop { background: rgba(8, 8, 8, 0.4); }
 .modal-inner { display: flex; flex-direction: column; gap: 10px; padding: 0 0 12px; }
 .modal-inner > :not(.modal-head) { margin-left: 14px; margin-right: 14px; }
-.modal-reason { margin-top: 4px; margin-bottom: 0; font-size: 13.5px; }
-.feature-list { list-style: none; padding: 0; margin: 0; font-size: 13px; border-top: 1px solid var(--border-hairline); }
-.feature-list li { padding: 6px 0; border-bottom: 1px solid var(--border-hairline); display: flex; gap: 10px; }
-.feature-list .mono { color: var(--ink-muted); font-size: 11px; }
-.price { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; }
-.btn-buy { padding: 11px 10px; font-size: 11.5px; letter-spacing: 0.08em; }
-.key-block { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border-hairline); }
-.key-block .hint:empty { display: none; }
-.row-split { justify-content: space-between; }
-.row-split > :last-child { margin-left: auto; }
 
 /* ---------- Toast ---------- */
 .toast {
