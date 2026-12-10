@@ -7,10 +7,11 @@ What's next for Sieve. Started 2026-12-10. Add new plans here as sections, not a
 | Plan | State |
 |---|---|
 | Chrome Web Store | 1.0.0 live since 2026-12-09. New screenshots and description sent for review 2026-12-10 |
-| Paper lookups (Semantic Scholar) | Being built (2026-12-10) |
-| Zotero export | Being built alongside paper lookups (2026-12-10) |
-| Archive sources (Wayback Machine) | Being built alongside paper lookups (2026-12-10) |
-| "Brief" to "note" in the interface | Suggested for 1.0.1. Needs dabloonery's OK and new screenshots |
+| Paper lookups (Semantic Scholar) | Merged for 1.0.1 (PR 8) |
+| Zotero export | Merged for 1.0.1 (PR 9) |
+| Archive sources (Wayback Machine) | Merged for 1.0.1 (PR 10) |
+| OpenAI-compatible servers up front (llama.cpp, LM Studio, vLLM) | In review for 1.0.1 (2026-12-10) |
+| "Brief" to "note" in the interface | Planned for 1.0.1, then new screenshots |
 
 ## Ground rules
 
@@ -35,6 +36,16 @@ An opt-in "Archive sources" button saves each link in a note to the Internet Arc
 archived copy next to the original, so links in old notes still work after pages change or vanish. Only the URLs
 go to archive.org. It should handle the Archive's rate limits by going slowly and saying so, and it should show
 which links didn't save.
+
+### 1.0.1: OpenAI-compatible servers up front
+
+People with their own llama.cpp or vLLM setup couldn't tell Sieve already worked with them: the option was called
+"My own server" and the docs led with Ollama. 1.0.1 names it "OpenAI-compatible server (llama.cpp, LM Studio,
+vLLM)", adds buttons that fill in each server's usual address, lists the server's models from `/v1/models`, finds
+llama.cpp and LM Studio on the first screen, and shortens page text to fit when a server says the prompt is too long
+for its context. Ollama requests already set `num_ctx`; past the "Longest input" setting the text is now shortened
+evenly instead of Ollama cutting off its start without saying so. The README and store listing say "works with any
+OpenAI-compatible server, including llama.cpp" first.
 
 ### 1.0.1: say "note" everywhere
 

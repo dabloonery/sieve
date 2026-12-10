@@ -13,7 +13,7 @@ const DEFAULT_SETTINGS = {
   ollamaUrl: 'http://127.0.0.1:11434',
   ollamaModel: 'qwen3:4b-instruct-2507',
   ollamaNumCtx: 16384,
-  openaiBaseUrl: 'https://openrouter.ai/api/v1',
+  openaiBaseUrl: 'http://127.0.0.1:8080/v1', // llama.cpp's llama-server
   openaiApiKey: '',
   openaiModel: '',
   temperature: 0.3,
@@ -100,6 +100,14 @@ const NO_FLUFF_RULE = "Start immediately with the first Markdown heading, table,
 
 // When the saved Ollama model is not installed, pick the first of these that
 // is (the models tested with the eval kit, best first), else the first one.
+// One-click addresses for common OpenAI-compatible servers (Settings).
+const SERVER_PRESETS = {
+  llamacpp: { name: 'llama.cpp', url: 'http://127.0.0.1:8080/v1' },
+  lmstudio: { name: 'LM Studio', url: 'http://127.0.0.1:1234/v1' },
+  vllm: { name: 'vLLM', url: 'http://127.0.0.1:8000/v1' },
+  openrouter: { name: 'OpenRouter', url: 'https://openrouter.ai/api/v1' }
+};
+
 const PREFERRED_OLLAMA_MODELS = ['qwen3:4b-instruct-2507', 'qwen3:8b', 'llama3.2:3b', 'qwen2.5:3b'];
 
 /* =========================================================================
@@ -390,7 +398,8 @@ function providerLabel() {
   const s = state.settings;
   if (s.provider === 'ollama') return `Ollama (${s.ollamaModel || 'no model chosen'})`;
   if (s.provider === 'builtin') return "Chrome's built-in AI";
-  return `${domainOf(s.openaiBaseUrl) || 'your server'} (${s.openaiModel || 'no model chosen'})`;
+  const preset = serverPresetFor(s.openaiBaseUrl);
+  return `${preset ? preset.name : (domainOf(s.openaiBaseUrl) || 'your server')} (${s.openaiModel || 'no model chosen'})`;
 }
 
 // Calm connection pill: OLLAMA // READY, CHROME AI // READY, LOCAL OFFLINE ...
@@ -411,7 +420,9 @@ function renderConnection() {
     text = { ready: 'CHROME AI // READY', downloadable: 'CHROME AI // NOT DOWNLOADED', downloading: 'CHROME AI // DOWNLOADING' }[c] || 'CHROME AI // UNAVAILABLE';
     kind = c === 'ready' ? 'ok' : 'off';
   } else {
-    text = c === 'ready' ? 'SERVER // READY' : (c === 'error' ? 'SERVER // NOT ANSWERING' : 'SERVER // NOT SET UP');
+    const preset = serverPresetFor(s.openaiBaseUrl);
+    const name = preset ? preset.name.toUpperCase() : 'SERVER';
+    text = c === 'ready' ? `${name} // READY` : (c === 'error' ? `${name} // NOT ANSWERING` : `${name} // NOT SET UP`);
     kind = c === 'ready' ? 'ok' : 'off';
   }
   if (s.outputMode === 'dump' && kind !== 'ok' && c !== 'checking') {
@@ -435,7 +446,7 @@ async function checkConnection() {
     const avail = await builtinAvailability();
     state.connection = avail === 'available' ? 'ready' : avail;
   } else {
-    state.connection = normalizeBase(s.openaiBaseUrl) && s.openaiModel ? 'ready' : 'not-set';
+    await refreshServerModels({ silent: true });
   }
   renderConnection();
 }
@@ -2123,6 +2134,55 @@ function pow2Ceil(n) {
   return p;
 }
 
+// Rough token count: English page text runs about 3.2 characters per token.
+// REPLY_TOKENS is the room kept free for the answer.
+const CHARS_PER_TOKEN = 3.2;
+const REPLY_TOKENS = 1536;
+
+function estimateTokens(text) {
+  return Math.ceil(String(text || '').length / CHARS_PER_TOKEN);
+}
+
+// Shortens the page text of a job (evenly, through makeUser's ratio) until
+// the prompt and the answer fit in maxTokens. shortened says if it had to.
+function fitUserToTokens(job, maxTokens) {
+  const room = Math.max(512, (maxTokens - REPLY_TOKENS - estimateTokens(job.system)) * 0.9);
+  let ratio = 1;
+  let user = job.makeUser(ratio);
+  for (let i = 0; i < 6; i++) {
+    const used = estimateTokens(user);
+    if (used <= room) break;
+    ratio = Math.max(0.03, ratio * (room / used) * 0.95);
+    user = job.makeUser(ratio);
+  }
+  return { user, shortened: ratio < 1 };
+}
+
+// What to send Ollama: the prompt and num_ctx. Ollama's own default context
+// is small and it drops whatever doesn't fit without saying so, so Sieve
+// always sets num_ctx, sized to the prompt. Past the "Longest input" setting
+// the page text is shortened evenly instead of being cut off at one end.
+function ollamaRequestSize(job, maxCtx) {
+  const user = job.makeUser(1);
+  const est = estimateTokens(job.system + user) + REPLY_TOKENS;
+  if (est <= maxCtx) return { user, numCtx: Math.min(maxCtx, Math.max(4096, pow2Ceil(est))), shortened: false };
+  return { ...fitUserToTokens(job, maxCtx), numCtx: maxCtx };
+}
+
+// The context size a server names when a prompt is too long for it, or 0.
+// llama.cpp sends n_ctx; vLLM, LM Studio and OpenAI put it in the message.
+function contextLimitFromError(body) {
+  const n = Number(body && body.n_ctx);
+  if (n > 0) return n;
+  const m = String((body && body.message) || '').match(/(?:context(?: length| size| window)?|n_ctx)\D{0,40}?(\d{3,7})\s*tokens?/i);
+  return m ? Number(m[1]) : 0;
+}
+
+function isContextError(status, message) {
+  return (status === 400 || status === 413 || status === 500) &&
+    /context|n_ctx|too long|too many tokens|exceeds/i.test(String(message || ''));
+}
+
 function friendlyNetworkError(err, provider, base) {
   if (isAbortError(err)) return err;
   const msg = String(err && err.message || err);
@@ -2151,14 +2211,26 @@ async function readErrorBody(res) {
   }
 }
 
+// Like readErrorBody, but keeps the error object too (for n_ctx).
+async function readErrorInfo(res) {
+  let text = '';
+  try { text = await res.text(); } catch { return { message: '' }; }
+  try {
+    const j = JSON.parse(text);
+    const e = j && typeof j.error === 'object' && j.error ? j.error : {};
+    return { ...e, message: e.message || (typeof j.error === 'string' ? j.error : '') || j.message || text };
+  } catch {
+    return { message: text };
+  }
+}
+
 async function streamOllama(job, onDelta, signal) {
   const s = state.settings;
   const base = normalizeBase(s.ollamaUrl) || DEFAULT_SETTINGS.ollamaUrl;
   if (!s.ollamaModel) throw new Error('No Ollama model is chosen. Open Settings and press REFRESH LIST.');
-  const user = job.makeUser(1);
-  const estTokens = Math.ceil((job.system.length + user.length) / 3.2) + 1536;
   const maxCtx = Math.max(2048, Number(s.ollamaNumCtx) || DEFAULT_SETTINGS.ollamaNumCtx);
-  const numCtx = Math.min(maxCtx, Math.max(4096, pow2Ceil(estTokens)));
+  const { user, numCtx, shortened } = ollamaRequestSize(job, maxCtx);
+  if (shortened) state.runShortened = true;
   // think: false turns off the long "thinking" step of models like qwen3,
   // which made one brief take 10+ minutes. If an Ollama build refuses the
   // option, ask again without it.
@@ -2226,37 +2298,64 @@ function chatCompletionsUrl(base) {
   return /\/chat\/completions$/i.test(b) ? b : `${b}/chat/completions`;
 }
 
+function serverHeaders(s, json = true) {
+  const headers = json ? { 'Content-Type': 'application/json', Accept: 'text/event-stream, application/json' } : { Accept: 'application/json' };
+  // No key, no header: llama.cpp, LM Studio and vLLM need none by default.
+  if (s.openaiApiKey) headers.Authorization = `Bearer ${s.openaiApiKey}`;
+  if (/openrouter\.ai/i.test(s.openaiBaseUrl || '')) headers['X-Title'] = 'Sieve';
+  return headers;
+}
+
+function contextHelp(ctx) {
+  return `The pages are too long for the model as your server runs it${ctx ? ` (${ctx} tokens)` : ''}. ` +
+    'Give it a bigger context (llama.cpp: start llama-server with -c 16384; LM Studio: raise Context Length when you load the model), or tick fewer tabs.';
+}
+
 async function streamOpenAI(job, onDelta, signal) {
   const s = state.settings;
   const base = normalizeBase(s.openaiBaseUrl);
   if (!base) throw new Error('Add your server address in Settings first.');
   if (!s.openaiModel) throw new Error('Add a model name for your server in Settings first.');
-  const headers = { 'Content-Type': 'application/json', Accept: 'text/event-stream, application/json' };
-  if (s.openaiApiKey) headers.Authorization = `Bearer ${s.openaiApiKey}`;
-  if (/openrouter\.ai/i.test(base)) headers['X-Title'] = 'Sieve';
+  const send = (user) => fetch(chatCompletionsUrl(base), {
+    method: 'POST',
+    headers: serverHeaders(s),
+    body: JSON.stringify({
+      model: s.openaiModel,
+      stream: true,
+      temperature: jobTemperature(job),
+      messages: [
+        { role: 'system', content: job.system },
+        { role: 'user', content: user }
+      ]
+    }),
+    signal
+  });
   let res;
+  let info = null;
   try {
-    res = await fetch(chatCompletionsUrl(base), {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        model: s.openaiModel,
-        stream: true,
-        temperature: jobTemperature(job),
-        messages: [
-          { role: 'system', content: job.system },
-          { role: 'user', content: job.makeUser(1) }
-        ]
-      }),
-      signal
-    });
+    res = await send(job.makeUser(1));
+    // Too long for the server's context: shorten the page text to fit the
+    // size the server named, and ask once more.
+    if (!res.ok) {
+      info = await readErrorInfo(res);
+      const ctx = isContextError(res.status, info.message) ? contextLimitFromError(info) : 0;
+      if (ctx > REPLY_TOKENS + 512) {
+        const fit = fitUserToTokens(job, ctx);
+        if (fit.shortened) {
+          res = await send(fit.user);
+          info = res.ok ? null : await readErrorInfo(res);
+          if (res.ok) state.runShortened = true;
+        }
+      }
+    }
   } catch (err) {
     throw friendlyNetworkError(err, 'openai', base);
   }
   if (!res.ok) {
-    const detail = await readErrorBody(res);
+    const detail = (info && info.message) || '';
     if (res.status === 401 || res.status === 403) throw new Error(`Your server did not accept the API key. ${detail}`.trim());
     if (res.status === 404) throw new Error(`Your server answered "not found" (404). Check that the server address ends in /v1 and that the model name is spelled right. ${String(detail || '').slice(0, 200)}`.trim());
+    if (isContextError(res.status, detail)) throw new Error(contextHelp(contextLimitFromError(info)));
     throw new Error(`Your server returned an error (${res.status}): ${detail || res.statusText}`);
   }
   const contentType = res.headers.get('content-type') || '';
@@ -2278,7 +2377,10 @@ async function streamOpenAI(job, onDelta, signal) {
     if (payload === '[DONE]') return true;
     let obj;
     try { obj = JSON.parse(payload); } catch { return false; }
-    if (obj.error) throw new Error(obj.error.message || String(obj.error));
+    if (obj.error) {
+      const message = obj.error.message || String(obj.error);
+      throw new Error(isContextError(400, message) ? contextHelp(contextLimitFromError(obj.error)) : message);
+    }
     const choice = obj.choices && obj.choices[0];
     const delta = choice ? (choice.delta?.content ?? choice.text ?? '') : '';
     if (delta) onDelta(delta);
@@ -2792,6 +2894,7 @@ async function runSieve() {
   const controller = new AbortController();
   const { signal } = controller;
   state.tabStatus.clear();
+  state.runShortened = false;
   state.asleepAtRun = new Set(state.tabs.filter((t) => t.discarded).map((t) => t.id));
   renderTabs();
   // A long list folds to a summary so the brief is in view. One click reopens it.
@@ -2958,6 +3061,11 @@ async function runSieve() {
     state.result.items = resultItems(paperSeeds, look);
     setProgress(null);
     let doneNote = paperStatusNote(look);
+    if (state.runShortened) {
+      doneNote = ' Some page text was shortened to fit the model. ' + (state.settings.provider === 'ollama'
+        ? 'You can raise "Longest input for Ollama" in Settings, Advanced, if your computer has the memory.'
+        : 'Giving the model a bigger context on your server avoids this.') + doneNote;
+    }
     if (streamed && streamed.capped) {
       doneNote = (streamed.verdict === 'loop'
         ? ' The model kept repeating itself, so Sieve stopped it early. A larger model in Settings may do better.'
@@ -3734,6 +3842,7 @@ function renderSettingsForm() {
     el.value = s[key] ?? '';
   });
   ensureModelOption(s.ollamaModel);
+  renderServerPresets();
   els.showPinned.checked = Boolean(s.showPinned);
   els.paperLookup.checked = Boolean(s.paperLookup);
   els.useZotero.checked = Boolean(s.zotero);
@@ -3838,6 +3947,128 @@ async function refreshOllamaModels({ silent = false } = {}) {
     els.refreshModels.disabled = false;
     if (state.settings.provider === 'ollama') renderConnection();
   }
+}
+
+// Host with port, e.g. 127.0.0.1:8080, for messages about a server.
+function hostOf(url) {
+  try { return new URL(url).host; } catch { return ''; }
+}
+
+function serverPresetFor(url) {
+  const b = normalizeBase(url).toLowerCase();
+  return Object.values(SERVER_PRESETS).find((p) => p.url === b) || null;
+}
+
+function serverOrigin() {
+  return originPattern(normalizeBase(state.settings.openaiBaseUrl));
+}
+
+function renderServerPresets() {
+  const b = normalizeBase(state.settings.openaiBaseUrl).toLowerCase();
+  document.querySelectorAll('[data-server-preset]').forEach((btn) => {
+    const preset = SERVER_PRESETS[btn.dataset.serverPreset];
+    btn.setAttribute('aria-pressed', String(Boolean(preset && preset.url === b)));
+  });
+}
+
+function setServerStatus(text, kind = '') {
+  els.serverStatus.textContent = text;
+  els.serverStatus.className = `hint mono ${kind}`.trim();
+}
+
+// Asks the server for its models (GET /v1/models) to check that it answers
+// and to fill the model suggestions. With one model and none typed in, that
+// model is picked (llama-server serves one).
+async function refreshServerModels({ silent = false } = {}) {
+  const s = state.settings;
+  const base = normalizeBase(s.openaiBaseUrl);
+  renderServerPresets();
+  if (!base) {
+    setServerStatus('Add the server address, or press one of the buttons above.');
+    state.connection = 'not-set';
+    if (s.provider === 'openai') renderConnection();
+    return;
+  }
+  const where = hostOf(base) || base;
+  const allowed = isOriginCovered(serverOrigin());
+  setServerStatus(`Checking ${where} ...`);
+  els.refreshServerModels.disabled = true;
+  try {
+    let res;
+    try {
+      res = await fetch(`${base}/models`, { headers: serverHeaders(s, false), signal: AbortSignal.timeout(5000) });
+    } catch (err) {
+      // Without Chrome's OK, a server that doesn't allow other origins can't
+      // be checked yet. That isn't a failure: Distill asks for the OK.
+      if (!allowed) {
+        setServerStatus(`Press REFRESH and allow Sieve to reach ${where}.`);
+        state.connection = s.openaiModel ? 'ready' : 'not-set';
+        return;
+      }
+      throw err;
+    }
+    if (res.status === 401 || res.status === 403) {
+      setServerStatus(s.openaiApiKey ? 'The server did not accept the API key.' : 'The server wants an API key.', 'error');
+      state.connection = 'error';
+      return;
+    }
+    if (!res.ok) {
+      // Some servers have no model list. The model name typed in still works.
+      setServerStatus(s.openaiModel
+        ? `Connected. The server doesn't list its models, so Sieve will use "${s.openaiModel}".`
+        : "Connected, but the server doesn't list its models. Type the model name.", s.openaiModel ? 'ok' : 'error');
+      state.connection = s.openaiModel ? 'ready' : 'not-set';
+      return;
+    }
+    const data = await res.json().catch(() => ({}));
+    const list = Array.isArray(data.data) ? data.data : (Array.isArray(data.models) ? data.models : []);
+    const names = [...new Set(list.map((m) => (m && (m.id || m.name || m.model)) || '').filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    els.openaiModelList.textContent = '';
+    for (const name of names.slice(0, 500)) {
+      const opt = document.createElement('option');
+      opt.value = name;
+      els.openaiModelList.appendChild(opt);
+    }
+    let model = s.openaiModel;
+    if (!model && names.length === 1) {
+      model = names[0];
+      await saveSettings({ openaiModel: model });
+      els.openaiModelInput.value = model;
+    }
+    if (!model) {
+      setServerStatus(names.length
+        ? `Connected. ${plural(names.length, 'model')} found. Pick one in Model name.`
+        : 'Connected, but no model is loaded. Load one in your server, then press REFRESH.', 'error');
+      state.connection = 'not-set';
+    } else if (names.length && !names.includes(model)) {
+      setServerStatus(`Connected. "${model}" isn't in the server's list of ${plural(names.length, 'model')}. Pick one from the list if Distill fails.`);
+      state.connection = 'ready';
+    } else {
+      setServerStatus(`Connected. Using ${model}.`, 'ok');
+      state.connection = 'ready';
+    }
+  } catch (err) {
+    const msg = err && err.name === 'TimeoutError'
+      ? `${where} took too long to answer. Check that the server is running.`
+      : `Nothing answered at ${base}. Check that the server is running and that the address ends in /v1.`;
+    setServerStatus(msg, 'error');
+    state.connection = 'error';
+  } finally {
+    els.refreshServerModels.disabled = false;
+    if (s.provider === 'openai') renderConnection();
+    if (!silent) updateRunControls();
+  }
+}
+
+// Asks for Chrome's OK to reach the server inside the click, then checks it.
+function checkServerFromClick() {
+  const o = serverOrigin();
+  const ask = o && !isOriginCovered(o) ? requestOrigins([o]) : null;
+  if (!ask) { refreshServerModels(); return; }
+  ask.then(async () => {
+    await refreshGrantedOrigins();
+    refreshServerModels();
+  });
 }
 
 async function checkBuiltin() {
@@ -4319,8 +4550,22 @@ function bindEvents() {
       await saveSettings({ [key]: value });
       if (el.type === 'number') el.value = value;
       if (key === 'theme') applyTheme();
-      if (key === 'ollamaUrl' || key === 'openaiBaseUrl' || key === 'openaiModel') checkConnection();
+      if (key === 'ollamaUrl' || key === 'openaiBaseUrl' || key === 'openaiModel' || key === 'openaiApiKey') checkConnection();
       updateRunControls();
+    });
+  });
+  els.refreshServerModels.addEventListener('click', checkServerFromClick);
+  document.querySelectorAll('[data-server-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const preset = SERVER_PRESETS[btn.dataset.serverPreset];
+      if (!preset) return;
+      const changed = normalizeBase(state.settings.openaiBaseUrl).toLowerCase() !== preset.url;
+      // Saved in memory first, so the OK is asked for inside this click.
+      Object.assign(state.settings, changed ? { openaiBaseUrl: preset.url, openaiModel: '' } : {});
+      document.querySelector('input[data-setting="openaiBaseUrl"]').value = preset.url;
+      els.openaiModelInput.value = state.settings.openaiModel;
+      checkServerFromClick();
+      if (changed) saveSettings({});
     });
   });
   els.refreshModels.addEventListener('click', () => {
@@ -4418,7 +4663,25 @@ function bindLiveListeners() {
    First-run welcome screen (works with zero setup)
    ========================================================================= */
 
-const welcomeState = { ollama: 'checking', ollamaModels: 0, chrome: 'checking' };
+const SERVER_CHOICE_DESC = 'llama.cpp, LM Studio, vLLM, OpenRouter, or anything else with an OpenAI-style API. You add the address next.';
+
+const welcomeState = { ollama: 'checking', ollamaModels: 0, chrome: 'checking', server: '' };
+
+// Looks for llama.cpp's llama-server and LM Studio at their usual addresses.
+// Resolves to the SERVER_PRESETS key of the first one that answers, or ''.
+// (LM Studio only answers here if "Enable CORS" is on in its server settings.)
+async function detectServerForWelcome() {
+  const keys = ['llamacpp', 'lmstudio'];
+  const found = await Promise.all(keys.map(async (key) => {
+    try {
+      const res = await fetch(`${SERVER_PRESETS[key].url}/models`, { signal: AbortSignal.timeout(2000) });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }));
+  return keys[found.indexOf(true)] || '';
+}
 
 async function detectOllamaForWelcome() {
   const base = normalizeBase(state.settings.ollamaUrl) || DEFAULT_SETTINGS.ollamaUrl;
@@ -4453,15 +4716,20 @@ function renderWelcomeDetection() {
   else if (w.chrome === 'downloadable' || w.chrome === 'downloading') setStartOption('builtin', true, 'Private. Runs inside Chrome on this device. Needs a one-time model download, which starts when you continue.');
   else if (w.chrome !== 'checking') setStartOption('builtin', false, 'Not available in this browser or on this device.');
 
+  if (w.server) {
+    const p = SERVER_PRESETS[w.server];
+    setStartOption('openai', true, `Found ${p.name} at ${hostOf(p.url)}. Runs on this computer.`);
+  }
+
   if (w.ollama !== 'checking' && w.chrome !== 'checking') {
     const current = document.querySelector('input[name="startWith"]:checked');
     if (!current || current.disabled) {
-      const pick = w.ollama === 'ready' ? 'ollama' : (w.chrome === 'available' ? 'builtin' : 'none');
+      const pick = w.ollama === 'ready' ? 'ollama' : (w.server ? 'openai' : (w.chrome === 'available' ? 'builtin' : 'none'));
       document.querySelector(`input[name="startWith"][value="${pick}"]`).checked = true;
     }
-    const anyAi = w.ollama === 'ready' || ['available', 'downloadable', 'downloading'].includes(w.chrome);
+    const anyAi = w.ollama === 'ready' || Boolean(w.server) || ['available', 'downloadable', 'downloading'].includes(w.chrome);
     els.welcomeHint.textContent = anyAi
-      ? 'Everything stays on this device unless you choose your own server.'
+      ? 'Everything stays on this device unless you point Sieve at a server somewhere else.'
       : 'No AI was found, and that is fine: Links & Quotes Only works right away. You can add AI later in Settings.';
     els.welcomeStart.disabled = false;
   }
@@ -4470,16 +4738,19 @@ function renderWelcomeDetection() {
 async function showWelcome() {
   welcomeState.ollama = 'checking';
   welcomeState.chrome = 'checking';
+  welcomeState.server = '';
+  setStartOption('openai', true, SERVER_CHOICE_DESC);
   els.welcomeStart.disabled = true;
   document.querySelectorAll('input[name="startWith"]').forEach((r) => { r.checked = false; r.disabled = false; });
   els.welcome.hidden = false;
   els.app.inert = true;
   renderWelcomeDetection();
   els.welcomeStart.focus();
-  const [ollama, chrome] = await Promise.all([detectOllamaForWelcome(), builtinAvailability()]);
+  const [ollama, chrome, server] = await Promise.all([detectOllamaForWelcome(), builtinAvailability(), detectServerForWelcome()]);
   welcomeState.ollama = ollama.state;
   welcomeState.ollamaModels = ollama.models;
   welcomeState.chrome = chrome;
+  welcomeState.server = server;
   renderWelcomeDetection();
 }
 
@@ -4497,6 +4768,10 @@ async function finishWelcome() {
     openai: { provider: 'openai', outputMode: 'synthesis' },
     none: { outputMode: 'dump' }
   }[choice];
+  const found = choice === 'openai' && welcomeState.server ? SERVER_PRESETS[welcomeState.server] : null;
+  if (found && normalizeBase(state.settings.openaiBaseUrl).toLowerCase() !== found.url) {
+    Object.assign(patch, { openaiBaseUrl: found.url, openaiModel: '' });
+  }
   await saveSettings(patch);
   await chrome.storage.local.set({ onboardingDone: true });
   els.welcome.hidden = true;
@@ -4525,6 +4800,7 @@ function cacheElements() {
     'exportBar', 'exportRow', 'copyBtn', 'pdfBtn', 'downloadBtn', 'obsidianBtn', 'useObsidian', 'obsidianFields', 'closeTabsBtn', 'closeTabsLabel',
     'welcome', 'welcomeStart', 'welcomeHint', 'showWelcome',
     'scrim', 'settingsDrawer', 'sessionsDrawer', 'ollamaModelSelect', 'refreshModels', 'ollamaStatus',
+    'openaiModelInput', 'openaiModelList', 'refreshServerModels', 'serverStatus',
     'checkBuiltin', 'prepareBuiltin', 'builtinStatus',
     'promptMode', 'promptText', 'promptSave', 'promptReset', 'promptState',
     'openAbout', 'aboutModal', 'aboutVersion', 'closeAbout',

@@ -6,8 +6,8 @@ Sieve is a Chrome extension that lives in the side panel. Tick the tabs you are 
 
 ![Sieve's side panel with a note of five trip tabs: each link, a highlighted line, and a button to save the note and close the tabs.](store/1-save-as-a-note.png)
 
+- **Works with any OpenAI-compatible server, including llama.cpp.** Sieve can compare what the pages say, list dates and to-dos, or pull claims into a table. Point it at llama.cpp's `llama-server`, LM Studio, vLLM or anything else that serves `/v1/chat/completions`, or use Ollama or the model built into Chrome. Hosted services such as OpenRouter work too, with your own key.
 - **No AI needed.** Links & Quotes Only saves the titles, links and any lines you highlighted.
-- **AI on your own computer, if you want it.** Sieve can compare what the pages say, list dates and to-dos, or pull claims into a table, using Ollama or the model built into Chrome. You can also point it at any OpenAI-compatible server, such as LM Studio, llama.cpp or OpenRouter.
 - **Saved quotes.** Highlight a line on any page and press Alt+S, or right-click and save it.
 - **Paper details, if you want them.** Turn on Look up papers in Settings and, when a tab is an arXiv, DOI, PubMed or journal page, Sieve adds a citation, the authors, the year and the abstract to the note.
 - **Send it to Zotero.** Turn on I use Zotero in Settings and a ZOTERO button sends the note's papers (with their details) and pages to the collection you have open in Zotero. If Zotero isn't open, you get a .ris file instead.
@@ -39,9 +39,24 @@ After you change a file, press the reload arrow on Sieve's card in `chrome://ext
 
 ## Setting up AI
 
-The first time you open Sieve it checks what you have and suggests one of these. You can change it any time in Settings.
+The first time you open Sieve it checks what you have (Ollama, llama.cpp, LM Studio, Chrome's built-in model) and suggests one. You can change it any time in Settings.
 
-### Ollama (recommended)
+### llama.cpp, LM Studio, vLLM or any OpenAI-compatible server
+
+Sieve talks to the OpenAI chat completions API with streaming, so any server that offers it works. In Settings, pick "OpenAI-compatible server" and press the button for your server to fill in its usual address, or type your own (it ends in `/v1`). Press REFRESH and Sieve lists the server's models from `/v1/models`. If the server has one model loaded, Sieve picks it. Leave the API key empty if your server doesn't use one.
+
+| Server | Address Sieve fills in | Start it with |
+| --- | --- | --- |
+| llama.cpp | `http://127.0.0.1:8080/v1` | `llama-server -m your-model.gguf -c 16384` |
+| LM Studio | `http://127.0.0.1:1234/v1` | Developer tab, Start server |
+| vLLM | `http://127.0.0.1:8000/v1` | `vllm serve <model>` |
+| OpenRouter | `https://openrouter.ai/api/v1` | Needs your OpenRouter key |
+
+Give the server a context of 16,384 tokens or more (`-c 16384` for llama-server, Context Length in LM Studio) so several tabs fit. If the pages are still too long, Sieve shortens the page text to the size the server reports and says so when it's done.
+
+The first time Sieve talks to a server, Chrome asks you to let it reach that address. You don't need to turn on CORS in your server. The same qwen3 4B model that works well in Ollama is a good start here too.
+
+### Ollama
 
 [Ollama](https://ollama.com) runs models on your own computer, so page text never leaves it.
 
@@ -55,19 +70,17 @@ The first time you open Sieve it checks what you have and suggests one of these.
    `qwen3:8b` writes better notes if you have the memory for it. `llama3.2:3b` is a smaller option for older machines.
 3. In Sieve's Settings, pick Ollama and press refresh next to the model list.
 
+Sieve sets Ollama's context size (`num_ctx`) on every request to fit the pages, up to 16,384 tokens. You can raise that limit in Settings, Advanced. Past it, Sieve shortens each page evenly instead of letting Ollama cut off the start of the text.
+
 You don't need to set `OLLAMA_ORIGINS`. Ollama turns away requests from extensions, so Sieve sets a local Origin header on its own requests to `127.0.0.1:11434` and `localhost:11434`, and only on those (see `background.js`). If you run Ollama at another address, enter it in Settings and Chrome will ask for access to it.
 
 ### Chrome's built-in AI
 
 Recent versions of Chrome on desktop include a small model (Gemini Nano). If your computer meets Google's requirements, Sieve can use it with no setup. Chrome downloads the model the first time it is used. Edge, Brave and Vivaldi don't have it.
 
-### Your own server
-
-Pick "My own server" and enter an OpenAI-compatible address ending in `/v1`, a model name, and a key if your server needs one. The key is stored only in your browser.
-
 ## Privacy
 
-Sieve reads a page only when you ask it to: when you tick a tab and press Distill, save a quote, or save and close tabs. Page text goes only to the AI you picked. With Ollama or Chrome's built-in AI, that stays on your computer.
+Sieve reads a page only when you ask it to: when you tick a tab and press Distill, save a quote, or save and close tabs. Page text goes only to the AI you picked. With a server on your own computer (llama.cpp, LM Studio, Ollama) or Chrome's built-in AI, it stays on your computer. An API key you enter is kept only in your browser.
 
 Your settings, saved quotes and closed sessions are kept in your browser's extension storage. Nothing is sent to dabloonery.
 
