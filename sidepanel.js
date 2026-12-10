@@ -25,7 +25,8 @@ const DEFAULT_SETTINGS = {
   showPinned: false,
   outputMode: 'synthesis',
   paperLookup: false, // opt-in: sends paper IDs (never pages) to Semantic Scholar / OpenAlex
-  zotero: false       // shows the Zotero button
+  zotero: false,      // shows the Zotero button
+  archive: false      // shows the ARCHIVE button (sends page addresses to archive.org)
 };
 
 const LIMITS = {
@@ -311,7 +312,8 @@ async function loadState() {
       meta: data.lastResult.meta || null,
       refs: data.lastResult.refs || null,
       tabUrls: Array.isArray(data.lastResult.tabUrls) ? data.lastResult.tabUrls : [],
-      items: Array.isArray(data.lastResult.items) ? data.lastResult.items : []
+      items: Array.isArray(data.lastResult.items) ? data.lastResult.items : [],
+      archived: data.lastResult.archived && typeof data.lastResult.archived === 'object' ? data.lastResult.archived : {}
     };
   }
 }
@@ -358,6 +360,7 @@ async function persistResult() {
       refs: state.result.refs || null,
       tabUrls: state.result.tabUrls || [],
       items: state.result.items || [],
+      archived: state.result.archived || {},
       savedAt: new Date().toISOString()
     }
   });
@@ -2589,7 +2592,7 @@ function renderResultBody(md, refs) {
   els.sourcesList.textContent = '';
   els.sourcesList.hidden = true;
   if (!md) { els.markdown.innerHTML = ''; return; }
-  if (!refs || !Object.keys(refs).length) { els.markdown.innerHTML = renderMarkdown(md); return; }
+  if (!refs || !Object.keys(refs).length) { els.markdown.innerHTML = renderMarkdown(addArchiveLinks(md, state.result.archived)); return; }
   const order = [];
   const numberOf = (tag) => {
     const key = tag.toUpperCase();
@@ -2653,6 +2656,17 @@ function renderResultBody(md, refs) {
       cell.append(kind);
     }
     cell.append(a);
+    const copy = state.result.archived && state.result.archived[r.url];
+    if (copy && safeHref(copy)) {
+      const arch = document.createElement('a');
+      arch.className = 'src-archived';
+      arch.href = copy;
+      arch.target = '_blank';
+      arch.rel = 'noopener noreferrer';
+      arch.textContent = 'archived';
+      arch.title = copy;
+      cell.append(arch);
+    }
     li.append(num, cell);
     els.sourcesList.appendChild(li);
   }
@@ -2665,7 +2679,7 @@ function renderResultBody(md, refs) {
 // screen), and the Sources list uses the same numbers. Sources cited only in a
 // table, or not at all, follow at the end of the list.
 function exportBody(result = state.result) {
-  if (!result.refs) return result.markdown.trim();
+  if (!result.refs) return addArchiveLinks(result.markdown.trim(), result.archived);
   const md = stripChatter(result.markdown.trim());
   const refs = result.refs;
   const known = (k) => refs[k] && refs[k].url;
@@ -2683,7 +2697,7 @@ function exportBody(result = state.result) {
     }
   }
   const body = linkifyTags(md, refs, numberOf).trim();
-  return `${body}${sourcesSection(refs, order)}`;
+  return addArchiveLinks(`${body}${sourcesSection(refs, order)}`, result.archived);
 }
 
 function sourcesSection(refs, order = []) {
@@ -3192,6 +3206,171 @@ async function sendToObsidian(text, title) {
 // brief, otherwise it saves their links and quotes. Copy, .md and Obsidian
 // need a result, so they show only once there is one.
 /* =========================================================================
+   Archive sources (Settings > "Archive sources": the ARCHIVE button)
+   ========================================================================= */
+
+// Saves each page in the note to the Internet Archive's Wayback Machine and
+// puts the archived copy next to the original link, so the note still works
+// after a page changes or goes away. Off by default: it sends the pages'
+// addresses (never their text) to archive.org, and the copies it makes are
+// public. A copy from the last 7 days is reused instead of making a new one.
+// Without an archive.org account, Save Page Now allows about 3 saves a
+// minute, so Sieve waits between saves.
+
+const ARCHIVE_ORIGINS = ['https://web.archive.org/*', 'https://archive.org/*'];
+const ARCHIVE_LIMITS = { reuseDays: 7, gapMs: 20000, busyWaitMs: 60000, saveTimeoutMs: 90000, checkTimeoutMs: 15000, maxLinks: 30 };
+const archiveRun = { running: false };
+
+// Only pages anyone could open: no local, private-network or non-web addresses.
+function isArchivable(url) {
+  let u;
+  try { u = new URL(url); } catch { return false; }
+  if (!/^https?:$/.test(u.protocol) || u.username || u.password) return false;
+  const h = u.hostname.toLowerCase();
+  if (!h.includes('.') || /(^|\.)(localhost|local|internal|lan|home|example|test|invalid)$/.test(h)) return false;
+  if (/^(10|127)\.|^192\.168\.|^169\.254\.|^172\.(1[6-9]|2\d|3[01])\.|^\[|^0\./.test(h)) return false;
+  if (/(^|\.)archive\.org$/.test(h)) return false;
+  return true;
+}
+
+function archiveTimestampAge(ts) {
+  const m = String(ts || '').match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/);
+  if (!m) return Infinity;
+  const when = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
+  return (Date.now() - when) / 86400000;
+}
+
+async function archiveFetch(url, ms) {
+  return fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(ms) });
+}
+
+// A recent copy already in the Wayback Machine, or ''.
+async function recentSnapshot(url) {
+  try {
+    const res = await archiveFetch(`https://archive.org/wayback/available?url=${encodeURIComponent(url)}`, ARCHIVE_LIMITS.checkTimeoutMs);
+    if (!res.ok) return '';
+    const data = await res.json();
+    const snap = data && data.archived_snapshots && data.archived_snapshots.closest;
+    if (!snap || !snap.available || String(snap.status) !== '200') return '';
+    if (archiveTimestampAge(snap.timestamp) > ARCHIVE_LIMITS.reuseDays) return '';
+    return String(snap.url || '').replace(/^http:/, 'https:');
+  } catch {
+    return '';
+  }
+}
+
+// Asks Save Page Now for a fresh copy. Resolves to the copy's address, or
+// throws with code 'BUSY' (rate limit), 'BLOCKED' or 'FAILED'.
+async function savePageNow(url) {
+  let res;
+  try {
+    res = await archiveFetch(`https://web.archive.org/save/${url}`, ARCHIVE_LIMITS.saveTimeoutMs);
+  } catch {
+    throw sieveError('FAILED', 'The Wayback Machine did not answer in time.');
+  }
+  if (res.status === 429) throw sieveError('BUSY', 'The Wayback Machine asked Sieve to slow down.');
+  const runtime = res.headers.get('x-archive-wayback-runtime-error') || '';
+  if (runtime || res.status === 403 || res.status === 451) throw sieveError('BLOCKED', runtime || `The Wayback Machine won't save this page (HTTP ${res.status}).`);
+  const loc = res.headers.get('content-location');
+  if (loc && /^\/web\/\d{14}/.test(loc)) return `https://web.archive.org${loc}`;
+  const memento = (res.headers.get('link') || '').match(/<(https?:\/\/web\.archive\.org\/web\/\d{14}[^>]*)>;\s*rel="memento"/);
+  if (memento) return memento[1];
+  if (/^https:\/\/web\.archive\.org\/web\/\d{14}/.test(res.url)) return res.url;
+  // Some answers are a "saving..." page with no address yet; the copy shows up
+  // in the index a little later.
+  const later = await recentSnapshot(url);
+  if (later) return later;
+  throw sieveError('FAILED', `The Wayback Machine didn't say where the copy is (HTTP ${res.status}).`);
+}
+
+function archiveUrlsFor(result) {
+  const m = result.meta || {};
+  const urls = [...(result.tabUrls || []), ...(m.sources || []), ...(/^https?:/i.test(m.source || '') ? [m.source] : [])];
+  const archived = result.archived || {};
+  return [...new Set(urls)].filter((u) => isArchivable(u) && !archived[u]).slice(0, ARCHIVE_LIMITS.maxLinks);
+}
+
+async function archiveSources() {
+  if (archiveRun.running) return;
+  const result = state.result;
+  if (!result.markdown.trim()) return;
+  const urls = archiveUrlsFor(result);
+  if (!urls.length) {
+    const done = Object.keys(result.archived || {}).length;
+    toast(done ? 'Every page in this note already has an archived copy.' : 'This note has no public pages to archive.');
+    return;
+  }
+  archiveRun.running = true;
+  els.archiveBtn.disabled = true;
+  result.archived = result.archived || {};
+  const isCurrent = () => state.result === result;
+  const show = () => { if (isCurrent()) { renderOutput(); persistResult().catch(() => {}); } };
+  let saved = 0;
+  let reused = 0;
+  const failed = [];
+  let stoppedBusy = false;
+  let lastSave = 0;
+  try {
+    for (let i = 0; i < urls.length; i += 1) {
+      const url = urls[i];
+      if (isCurrent()) setStatus(`Archiving ${i + 1} of ${urls.length}: ${domainOf(url)}...`, 'busy');
+      const recent = await recentSnapshot(url);
+      if (recent) {
+        result.archived[url] = recent;
+        reused += 1;
+        show();
+        continue;
+      }
+      const wait = lastSave ? ARCHIVE_LIMITS.gapMs - (Date.now() - lastSave) : 0;
+      if (wait > 0) await sleep(wait);
+      let snap = '';
+      for (let attempt = 0; attempt < 2 && !snap; attempt += 1) {
+        try {
+          lastSave = Date.now();
+          snap = await savePageNow(url);
+        } catch (err) {
+          if (err.code === 'BUSY' && attempt === 0) {
+            if (isCurrent()) setStatus('The Wayback Machine is busy. Waiting a minute before the next page...', 'busy');
+            await sleep(ARCHIVE_LIMITS.busyWaitMs);
+            continue;
+          }
+          if (err.code === 'BUSY') stoppedBusy = true;
+          else failed.push(domainOf(url));
+          break;
+        }
+      }
+      if (stoppedBusy) break;
+      if (snap) {
+        result.archived[url] = snap;
+        saved += 1;
+        show();
+      }
+    }
+  } finally {
+    archiveRun.running = false;
+    els.archiveBtn.disabled = false;
+    show();
+  }
+  const got = saved + reused;
+  const parts = [];
+  if (got) parts.push(`Archived ${plural(got, 'page')}${reused ? ` (${reused} already had a recent copy)` : ''}.`);
+  if (failed.length) parts.push(`Couldn't archive ${failed.join(', ')}.`);
+  if (stoppedBusy) parts.push('The Wayback Machine is busy, so Sieve stopped. Press ARCHIVE again in a few minutes for the rest.');
+  if (!parts.length) parts.push('Nothing was archived.');
+  if (isCurrent()) setStatus(parts.join(' '), got && !failed.length && !stoppedBusy ? 'ok' : '');
+}
+
+// Puts "(archived copy)" after the first link of each numbered line whose
+// page has a copy: the Sources list and the Links & Quotes Only entries.
+function addArchiveLinks(md, archived) {
+  if (!archived || !Object.keys(archived).length) return md;
+  return String(md).split('\n').map((line) => {
+    if (!/^\s*\d+\.\s/.test(line) || /\]\(https:\/\/web\.archive\.org\//.test(line)) return line;
+    return line.replace(/(\[[^\]]*\]\(([^)\s]+)\))/, (m, link, url) => (archived[url] ? `${link} ([archived copy](${archived[url]}))` : m));
+  }).join('\n');
+}
+
+/* =========================================================================
    Zotero (Settings > "I use Zotero"; the bridge itself is zotero.js)
    ========================================================================= */
 
@@ -3559,6 +3738,8 @@ function renderSettingsForm() {
   els.showPinned.checked = Boolean(s.showPinned);
   els.paperLookup.checked = Boolean(s.paperLookup);
   els.useZotero.checked = Boolean(s.zotero);
+  els.useArchive.checked = Boolean(s.archive);
+  els.archiveBtn.hidden = !s.archive;
   els.zoteroBtn.hidden = !s.zotero;
   renderObsidianSetting();
   document.querySelectorAll('input[name="outputMode"]').forEach((r) => { r.checked = r.value === s.outputMode; });
@@ -3987,6 +4168,26 @@ function bindEvents() {
     renderSettingsForm();
   });
   els.zoteroBtn.addEventListener('click', sendNoteToZotero);
+  els.useArchive.addEventListener('change', async () => {
+    if (!els.useArchive.checked) {
+      await saveSettings({ archive: false });
+      if (!hasAllSites()) await chrome.permissions.remove({ origins: ARCHIVE_ORIGINS }).catch(() => false);
+      await refreshGrantedOrigins();
+      renderSettingsForm();
+      return;
+    }
+    const asked = requestOrigins(ARCHIVE_ORIGINS); // before any await, so Chrome can show its prompt
+    const ok = await asked;
+    await refreshGrantedOrigins();
+    if (!ok) {
+      els.useArchive.checked = false;
+      toast("Chrome didn't allow Sieve to reach the Wayback Machine, so the button stays off.");
+      return;
+    }
+    await saveSettings({ archive: true });
+    renderSettingsForm();
+  });
+  els.archiveBtn.addEventListener('click', archiveSources);
   els.paperLookup.addEventListener('change', async () => {
     if (!els.paperLookup.checked) {
       await saveSettings({ paperLookup: false });
@@ -4317,7 +4518,7 @@ function cacheElements() {
   [
     'runDock', 'connPill', 'connText', 'openSettings', 'openSessions', 'sessionsCount', 'scroll',
     'tabsPanel', 'tabsCount', 'selectAll', 'tabsFold', 'tabsFoldMark', 'tabsBody', 'tabsSummary', 'tabsSummaryText', 'tabsShowAll',
-    'tabFind', 'tabFindWrap', 'tabsNoMatch', 'showPinned', 'paperLookup', 'useZotero', 'zoteroBtn', 'tabList', 'tabsEmpty',
+    'tabFind', 'tabFindWrap', 'tabsNoMatch', 'showPinned', 'paperLookup', 'useZotero', 'zoteroBtn', 'useArchive', 'archiveBtn', 'tabList', 'tabsEmpty',
     'trayPanel', 'trayCount', 'clearTray', 'trayList', 'trayEmpty',
     'formatDesc', 'runBtn', 'workload', 'statusDot', 'statusText', 'progress', 'progressFill',
     'notesPanel', 'notesCount', 'notesList', 'output', 'emptyState', 'hideHowItWorks', 'noticeBox', 'noticeText', 'noticeAction',

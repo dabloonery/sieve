@@ -563,6 +563,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-signal)
 .sources li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 4px; padding: 2px 0; }
 .sources .src-num { font: 600 10px/1.8 var(--font-mono); color: var(--ink-muted); }
 .sources .src-cell { display: flex; align-items: baseline; min-width: 0; }
+.sources .src-archived { flex: none; margin-left: 8px; font-size: 11px; color: var(--ink-muted); }
 .sources .src-kind { flex: none; white-space: nowrap; color: var(--ink-muted); margin-right: 4px; }
 /* Long titles end in an ellipsis; the full address is in the link's tooltip. */
 .sources a { display: block; min-width: 0; color: var(--ink-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -594,8 +595,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-signal)
   gap: 6px;
   background: var(--bg-primary);
 }
-.export-row { display: flex; gap: 6px; }
-.export-row .btn { flex: 1 1 0; min-width: 0; }
+.export-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.export-row .btn { flex: 1 1 64px; min-width: 0; }
 .export-row .btn { padding: 7px 4px; font-size: 10px; }
 .btn-close { background: var(--fill-strong); border-color: var(--fill-strong); color: var(--bg-primary); padding: 10px; }
 .btn-close:hover:not(:disabled) { background: var(--fill-strong); opacity: 0.88; }

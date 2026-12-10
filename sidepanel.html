@@ -129,6 +129,7 @@
         <button type="button" class="btn" id="downloadBtn" title="Downloads the brief as a Markdown (.md) file.">.MD FILE</button>
         <button type="button" class="btn" id="obsidianBtn" title="Creates a new note in Obsidian." hidden>OBSIDIAN</button>
         <button type="button" class="btn" id="zoteroBtn" title="Adds the note's papers and pages to the collection you have open in Zotero. If Zotero isn't open, saves a .ris file instead." hidden>ZOTERO</button>
+        <button type="button" class="btn" id="archiveBtn" title="Saves each page in the note to the Wayback Machine and adds a link to the archived copy." hidden>ARCHIVE</button>
       </div>
       <button type="button" class="btn btn-close" id="closeTabsBtn">
         <span id="closeTabsLabel">SAVE &amp; CLOSE TABS</span>
@@ -262,6 +263,8 @@
         <p class="hint" id="paperLookupHint">This sends the paper's DOI, arXiv ID or PubMed ID to Semantic Scholar, or to OpenAlex if Semantic Scholar is busy. Nothing else leaves your browser: not the page, its address, or your other tabs.</p>
         <label class="check"><input type="checkbox" id="useZotero" aria-describedby="zoteroHint"> <span>I use Zotero: add a button that sends the note's papers and pages there</span></label>
         <p class="hint" id="zoteroHint">They go into the collection you have open in the Zotero app on this computer. Sieve talks only to Zotero, at 127.0.0.1. If Zotero isn't open, you get a .ris file instead.</p>
+        <label class="check"><input type="checkbox" id="useArchive" aria-describedby="archiveHint"> <span>Archive sources: add a button that saves each page in the note to the Wayback Machine</span></label>
+        <p class="hint" id="archiveHint">This sends the pages' addresses (not their text) to the Internet Archive, which saves public copies anyone can look up. Sieve skips local and private-network addresses, but don't use it for pages you want kept private.</p>
       </section>
 
       <details class="group group-fold">
@@ -331,7 +334,7 @@
         <p class="about-version mono" id="aboutVersion"></p>
       </div>
       <p class="about-line">Turns your open tabs into a Markdown brief, so you can close them and get them back any time.</p>
-      <p class="about-privacy">Sieve keeps your settings, quotes and closed sessions in this browser. Page text goes only to the AI you pick (Ollama on this computer, Chrome's built-in AI, or your own server). If you turn on Look up papers, a paper's DOI or arXiv ID goes to Semantic Scholar or OpenAlex, and nothing else does. <a href="https://dabloonery.com/sieve-privacy" target="_blank" rel="noopener noreferrer">Privacy policy</a></p>
+      <p class="about-privacy">Sieve keeps your settings, quotes and closed sessions in this browser. Page text goes only to the AI you pick (Ollama on this computer, Chrome's built-in AI, or your own server). If you turn on Look up papers, a paper's DOI or arXiv ID goes to Semantic Scholar or OpenAlex, and nothing else does. If you press ARCHIVE, the note's page addresses go to the Internet Archive. <a href="https://dabloonery.com/sieve-privacy" target="_blank" rel="noopener noreferrer">Privacy policy</a></p>
       <p class="about-source">Sieve is open source under the Apache 2.0 license. <a href="https://github.com/dabloonery/sieve" target="_blank" rel="noopener noreferrer">Source code on GitHub</a></p>
       <a class="about-credit" href="https://dabloonery.com" target="_blank" rel="noopener noreferrer"><span class="studio-dot" aria-hidden="true"></span>Made by dabloonery</a>
     </div>
