@@ -11,6 +11,7 @@ Sieve is a Chrome extension that lives in the side panel. Tick the tabs you are 
 - **Saved quotes.** Highlight a line on any page and press Alt+S, or right-click and save it.
 - **Paper details, if you want them.** Turn on Look up papers in Settings and, when a tab is an arXiv, DOI, PubMed or journal page, Sieve adds a citation, the authors, the year and the abstract to the note.
 - **Send it to Zotero.** Turn on I use Zotero in Settings and a ZOTERO button sends the note's papers (with their details) and pages to the collection you have open in Zotero. If Zotero isn't open, you get a .ris file instead.
+- **Archive your sources.** Turn on Archive sources in Settings and an ARCHIVE button saves each page in the note to the Wayback Machine and puts a link to the archived copy next to the original.
 - **Take the note anywhere.** Copy it into Google Docs, Word or Notion with the headings and links kept, save it as a PDF, download a .md file, or send it to Obsidian.
 
 Sieve is free. It has no account, no server and no analytics.
@@ -71,6 +72,8 @@ Sieve reads a page only when you ask it to: when you tick a tab and press Distil
 Your settings, saved quotes and closed sessions are kept in your browser's extension storage. Nothing is sent to dabloonery.
 
 The Zotero button talks only to the Zotero app on your own computer (`127.0.0.1:23119`). Chrome asks for access to it when you turn the button on.
+
+Archive sources is off until you turn it on. The ARCHIVE button sends the addresses of the note's pages (never their text) to the Internet Archive, which saves public copies. It skips local and private-network addresses, and reuses a copy from the last 7 days when there is one.
 
 Look up papers is off until you turn it on. When it's on and a tab is a paper, Sieve sends that paper's DOI, arXiv ID or PubMed ID (never the page, its address, or your other tabs) to [Semantic Scholar](https://www.semanticscholar.org/product/api). If Semantic Scholar is busy or doesn't know the paper, Sieve asks [OpenAlex](https://openalex.org) instead. Chrome asks for access to those two sites when you turn it on. If neither answers, the note is written without the paper details.
 
