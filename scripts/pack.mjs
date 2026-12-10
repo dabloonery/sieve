@@ -15,7 +15,7 @@ const problems = [];
 const fail = (msg) => problems.push(msg);
 
 // ---------- what ships ----------
-const SHIP = ["manifest.json", "LICENSE", "NOTICE", "background.js", "sidepanel.html", "sidepanel.css", "sidepanel.js", "icons"];
+const SHIP = ["manifest.json", "LICENSE", "NOTICE", "background.js", "sidepanel.html", "sidepanel.css", "sidepanel.js", "zotero.js", "icons"];
 const files = [];
 const walk = (rel) => {
   const full = path.join(ROOT, rel);
