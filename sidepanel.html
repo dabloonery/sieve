@@ -257,6 +257,8 @@
             <input type="text" data-setting="obsidianFolder" placeholder="e.g. Inbox/Sieve" spellcheck="false" autocomplete="off">
           </label>
         </div>
+        <label class="check"><input type="checkbox" id="paperLookup" aria-describedby="paperLookupHint"> <span>Look up papers: when a tab is a paper, add its citation, authors and abstract to the note</span></label>
+        <p class="hint" id="paperLookupHint">This sends the paper's DOI, arXiv ID or PubMed ID to Semantic Scholar, or to OpenAlex if Semantic Scholar is busy. Nothing else leaves your browser: not the page, its address, or your other tabs.</p>
       </section>
 
       <details class="group group-fold">
@@ -326,7 +328,7 @@
         <p class="about-version mono" id="aboutVersion"></p>
       </div>
       <p class="about-line">Turns your open tabs into a Markdown brief, so you can close them and get them back any time.</p>
-      <p class="about-privacy">Sieve keeps your settings, quotes and closed sessions in this browser. Page text goes only to the AI you pick (Ollama on this computer, Chrome's built-in AI, or your own server). <a href="https://dabloonery.com/sieve-privacy" target="_blank" rel="noopener noreferrer">Privacy policy</a></p>
+      <p class="about-privacy">Sieve keeps your settings, quotes and closed sessions in this browser. Page text goes only to the AI you pick (Ollama on this computer, Chrome's built-in AI, or your own server). If you turn on Look up papers, a paper's DOI or arXiv ID goes to Semantic Scholar or OpenAlex, and nothing else does. <a href="https://dabloonery.com/sieve-privacy" target="_blank" rel="noopener noreferrer">Privacy policy</a></p>
       <p class="about-source">Sieve is open source under the Apache 2.0 license. <a href="https://github.com/dabloonery/sieve" target="_blank" rel="noopener noreferrer">Source code on GitHub</a></p>
       <a class="about-credit" href="https://dabloonery.com" target="_blank" rel="noopener noreferrer"><span class="studio-dot" aria-hidden="true"></span>Made by dabloonery</a>
     </div>

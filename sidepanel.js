@@ -21,7 +21,8 @@ const DEFAULT_SETTINGS = {
   obsidianFolder: '',
   closeExport: 'copy',
   showPinned: false,
-  outputMode: 'synthesis'
+  outputMode: 'synthesis',
+  paperLookup: false  // opt-in: sends paper IDs (never pages) to Semantic Scholar / OpenAlex
 };
 
 const LIMITS = {
@@ -1424,6 +1425,302 @@ function showAccessNotice() {
 }
 
 /* =========================================================================
+   Paper lookups (opt-in: Settings > "Look up papers")
+   ========================================================================= */
+
+// When a ticked tab is a scholarly paper, Sieve can look it up and add a
+// citation, the authors, year, venue and abstract to the note. It is off by
+// default, because it is the one thing that leaves the browser: only the
+// paper's DOI, arXiv ID or PubMed ID is sent, never the page or the URL.
+// Semantic Scholar is asked first, in one batch request. If it is busy or
+// down (its free API often answers 429), OpenAlex is asked instead.
+// Any failure is quiet: the note is written as it would be without lookups.
+
+const PAPER_ORIGINS = ['https://api.semanticscholar.org/*', 'https://api.openalex.org/*'];
+const PAPER_LIMITS = { maxPapers: 25, timeoutMs: 8000, abstractChars: 1500, maxAuthors: 50 };
+const S2_FIELDS = 'title,authors,year,venue,journal,publicationDate,externalIds,abstract';
+
+function cleanDoi(value) {
+  let s = String(value || '').trim();
+  try { s = decodeURIComponent(s); } catch { /* keep as is */ }
+  const m = s.match(/\b(10\.\d{4,9}\/[^\s"'<>?#]+)/);
+  if (!m) return '';
+  return m[1].replace(/[.,;:)\]]+$/, '');
+}
+
+// The paper behind a URL, from the address alone: arXiv, doi.org, PubMed,
+// bioRxiv/medRxiv, and publisher pages with /doi/10.x in the path.
+function paperIdFromUrl(url) {
+  let u;
+  try { u = new URL(url); } catch { return null; }
+  const host = u.hostname.replace(/^www\./, '');
+  const path = u.pathname;
+  if (/(^|\.)arxiv\.org$/.test(host)) {
+    const m = path.match(/^\/(?:abs|pdf|html)\/((?:\d{4}\.\d{4,5})|(?:[a-z-]+(?:\.[A-Z]{2})?\/\d{7}))(?:v\d+)?(?:\.pdf)?\/?$/i);
+    return m ? { kind: 'arxiv', id: m[1] } : null;
+  }
+  if (host === 'doi.org' || host === 'dx.doi.org') {
+    const doi = cleanDoi(path.slice(1));
+    return doi ? { kind: 'doi', id: doi } : null;
+  }
+  if (host === 'pubmed.ncbi.nlm.nih.gov') {
+    const m = path.match(/^\/(\d{1,9})\/?$/);
+    return m ? { kind: 'pmid', id: m[1] } : null;
+  }
+  if (host === 'biorxiv.org' || host === 'medrxiv.org') {
+    const m = path.match(/\/content\/(10\.1101\/(?:\d{4}\.\d{2}\.\d{2}\.)?\d{6,})/);
+    return m ? { kind: 'doi', id: m[1] } : null;
+  }
+  const m = path.match(/\/doi\/(?:abs\/|full\/|pdf\/|epdf\/|book\/)?(10\.\d{4,9}\/.+)$/);
+  if (m) {
+    const doi = cleanDoi(m[1].replace(/\/(?:full|abstract|pdf)$/, ''));
+    if (doi) return { kind: 'doi', id: doi };
+  }
+  return null;
+}
+
+// URL first; else the DOI the page itself declares (citation_doi and friends).
+function paperIdFor(url, pageDoi) {
+  const fromUrl = paperIdFromUrl(url);
+  if (fromUrl) return fromUrl;
+  const doi = cleanDoi(pageDoi);
+  return doi ? { kind: 'doi', id: doi } : null;
+}
+
+function paperKey(pid) {
+  return `${pid.kind}:${pid.kind === 'doi' ? pid.id.toLowerCase() : pid.id}`;
+}
+
+function fetchWithTimeout(url, options, signal) {
+  const controller = new AbortController();
+  const onAbort = () => controller.abort();
+  if (signal) {
+    if (signal.aborted) controller.abort();
+    else signal.addEventListener('abort', onAbort, { once: true });
+  }
+  const timer = setTimeout(() => controller.abort(), PAPER_LIMITS.timeoutMs);
+  return fetch(url, { ...options, signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer' })
+    .finally(() => {
+      clearTimeout(timer);
+      if (signal) signal.removeEventListener('abort', onAbort);
+    });
+}
+
+function oneLine(text) {
+  return String(text || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function fromS2(p) {
+  if (!p || !p.title) return null;
+  const ext = p.externalIds || {};
+  const journal = p.journal && p.journal.name ? p.journal.name : '';
+  return {
+    title: oneLine(p.title),
+    authors: (p.authors || []).map((a) => oneLine(a && a.name)).filter(Boolean).slice(0, PAPER_LIMITS.maxAuthors),
+    year: p.year || (p.publicationDate ? Number(String(p.publicationDate).slice(0, 4)) : null),
+    venue: oneLine(journal || p.venue || ''),
+    volume: p.journal && p.journal.volume ? String(p.journal.volume).trim() : '',
+    pages: p.journal && p.journal.pages ? String(p.journal.pages).replace(/\s+/g, '') : '',
+    doi: ext.DOI || '',
+    arxiv: ext.ArXiv || '',
+    pmid: ext.PubMed ? String(ext.PubMed) : '',
+    abstract: oneLine(p.abstract),
+    from: 'Semantic Scholar'
+  };
+}
+
+// OpenAlex stores abstracts as { word: [positions] }.
+function openAlexAbstract(index) {
+  if (!index || typeof index !== 'object') return '';
+  const words = [];
+  for (const [word, spots] of Object.entries(index)) {
+    for (const i of spots || []) if (Number.isInteger(i) && i >= 0 && i < 5000) words[i] = word;
+  }
+  return words.filter(Boolean).join(' ');
+}
+
+function fromOpenAlex(w, pid) {
+  if (!w || !(w.display_name || w.title)) return null;
+  const loc = w.primary_location || {};
+  const src = loc.source || {};
+  const ids = w.ids || {};
+  const doi = cleanDoi(w.doi || '');
+  const arxiv = pid.kind === 'arxiv' ? pid.id : ((doi.match(/^10\.48550\/arxiv\.(.+)$/i) || [])[1] || '');
+  const biblio = w.biblio || {};
+  const pages = biblio.first_page ? `${biblio.first_page}${biblio.last_page && biblio.last_page !== biblio.first_page ? `-${biblio.last_page}` : ''}` : '';
+  return {
+    title: oneLine(w.display_name || w.title),
+    authors: (w.authorships || []).map((a) => oneLine(a && a.author && a.author.display_name)).filter(Boolean).slice(0, PAPER_LIMITS.maxAuthors),
+    year: w.publication_year || null,
+    venue: oneLine(src.display_name || ''),
+    volume: biblio.volume ? String(biblio.volume) : '',
+    pages,
+    doi: /^10\.48550\//i.test(doi) ? '' : doi,
+    arxiv,
+    pmid: ids.pmid ? String(ids.pmid).replace(/\D/g, '') : '',
+    abstract: oneLine(openAlexAbstract(w.abstract_inverted_index)),
+    from: 'OpenAlex'
+  };
+}
+
+function s2Id(pid) {
+  return { doi: 'DOI:', arxiv: 'ARXIV:', pmid: 'PMID:' }[pid.kind] + pid.id;
+}
+
+// One request for every paper. Resolves to an array in the same order (null
+// where Semantic Scholar has no match); rejects when the service is busy or down.
+async function lookupS2(pids, signal) {
+  const res = await fetchWithTimeout(`https://api.semanticscholar.org/graph/v1/paper/batch?fields=${S2_FIELDS}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ids: pids.map(s2Id) })
+  }, signal);
+  if (!res.ok) throw new Error(`Semantic Scholar answered ${res.status}`);
+  const data = await res.json();
+  if (!Array.isArray(data)) throw new Error('Semantic Scholar sent something unexpected');
+  return pids.map((_, i) => fromS2(data[i]));
+}
+
+async function lookupOpenAlexOne(pid, signal) {
+  const id = pid.kind === 'pmid' ? `pmid:${pid.id}` : `doi:${pid.kind === 'arxiv' ? `10.48550/arXiv.${pid.id}` : pid.id}`;
+  const select = 'display_name,authorships,publication_year,primary_location,abstract_inverted_index,doi,ids,biblio';
+  try {
+    const res = await fetchWithTimeout(`https://api.openalex.org/works/${encodeURIComponent(id).replace(/%3A/gi, ':').replace(/%2F/gi, '/')}?select=${select}`, {}, signal);
+    if (!res.ok) return null;
+    return fromOpenAlex(await res.json(), pid);
+  } catch (err) {
+    if (signal && signal.aborted) throw err;
+    return null;
+  }
+}
+
+// seeds: [{ url, title, doi }] for the tabs in the note. Resolves to
+// { papers: Map(url -> paper), failed } and never rejects except on Stop.
+async function lookupPapers(seeds, signal) {
+  const byKey = new Map();
+  for (const s of seeds) {
+    const pid = paperIdFor(s.url, s.doi);
+    if (!pid) continue;
+    const key = paperKey(pid);
+    if (!byKey.has(key)) {
+      if (byKey.size >= PAPER_LIMITS.maxPapers) continue;
+      byKey.set(key, { pid, urls: [] });
+    }
+    byKey.get(key).urls.push(s.url);
+  }
+  const papers = new Map();
+  if (!byKey.size) return { papers, failed: false, found: 0, asked: 0 };
+  const entries = [...byKey.values()];
+  let found = [];
+  let s2Failed = false;
+  try {
+    found = await lookupS2(entries.map((e) => e.pid), signal);
+  } catch (err) {
+    if (signal && signal.aborted) throw err;
+    console.warn('[Sieve] Semantic Scholar lookup failed:', err && err.message ? err.message : err);
+    s2Failed = true;
+    found = entries.map(() => null);
+  }
+  // Papers Semantic Scholar couldn't give (busy, or no match): try OpenAlex.
+  const missing = entries.map((e, i) => (found[i] ? -1 : i)).filter((i) => i >= 0);
+  if (missing.length) {
+    const more = await Promise.all(missing.map((i) => lookupOpenAlexOne(entries[i].pid, signal)));
+    missing.forEach((i, j) => { found[i] = more[j]; });
+  }
+  entries.forEach((e, i) => {
+    if (!found[i]) return;
+    const paper = { ...found[i] };
+    if (e.pid.kind === 'arxiv' && !paper.arxiv) paper.arxiv = e.pid.id;
+    if (e.pid.kind === 'doi' && !paper.doi) paper.doi = e.pid.id;
+    for (const url of e.urls) papers.set(url, paper);
+  });
+  const got = found.filter(Boolean).length;
+  return { papers, failed: s2Failed && !got, found: got, asked: entries.length };
+}
+
+// "Ashish Vaswani" -> { family: 'Vaswani', given: 'Ashish' }. Keeps particles
+// like "van der" with the family name.
+function splitName(name) {
+  const parts = oneLine(name).split(' ').filter(Boolean);
+  if (parts.length < 2) return { family: parts[0] || '', given: '' };
+  let i = parts.length - 1;
+  while (i > 1 && /^(van|von|der|den|de|del|della|di|da|du|la|le|dos|das|bin|al|ter|ten)$/i.test(parts[i - 1])) i -= 1;
+  return { family: parts.slice(i).join(' '), given: parts.slice(0, i).join(' ') };
+}
+
+function initials(given) {
+  return given.split(/\s+/).filter(Boolean).map((g) => g.split('-').map((h) => (h[0] ? `${h[0].toUpperCase()}.` : '')).join('-')).join(' ');
+}
+
+function paperLink(p) {
+  if (p.doi) return `https://doi.org/${p.doi}`;
+  if (p.arxiv) return `https://arxiv.org/abs/${p.arxiv}`;
+  if (p.pmid) return `https://pubmed.ncbi.nlm.nih.gov/${p.pmid}/`;
+  return '';
+}
+
+// An APA-style reference line. Up to 20 authors are listed, as APA 7 does.
+function paperCitation(p) {
+  const names = p.authors.map((n) => {
+    const { family, given } = splitName(n);
+    return given ? `${family}, ${initials(given)}` : family;
+  });
+  let authors = '';
+  if (names.length > 20) authors = `${names.slice(0, 19).join(', ')}, ... ${names[names.length - 1]}`;
+  else if (names.length > 1) authors = `${names.slice(0, -1).join(', ')}, & ${names[names.length - 1]}`;
+  else authors = names[0] || '';
+  const year = p.year ? `(${p.year})` : '(n.d.)';
+  const title = p.title.replace(/[[\]*_]/g, '').replace(/([^.?!])$/, '$1.');
+  const venue = p.venue || (p.arxiv ? 'arXiv' : '');
+  let where = venue ? `*${venue.replace(/[*_[\]]/g, '')}*` : '';
+  if (where && p.volume) where += `, ${p.volume}`;
+  if (where && p.pages) where += `, ${p.pages}`;
+  if (where) where += '.';
+  return [authors ? `${authors.replace(/\.$/, '')}.` : '', year + '.', title, where, paperLink(p)].filter(Boolean).join(' ');
+}
+
+function paperAbstract(p) {
+  if (!p.abstract) return '';
+  let a = p.abstract.replace(/^abstract[:.\s]+/i, '');
+  if (a.length > PAPER_LIMITS.abstractChars) a = `${a.slice(0, PAPER_LIMITS.abstractChars).replace(/\s+\S*$/, '')}...`;
+  // Keep the abstract from being read as Sieve's own source tags.
+  return a.replace(/[[(]([SQ]\d+)[\])]/gi, '$1');
+}
+
+// Lines for one paper, indented to sit under a numbered entry.
+function paperLines(p, indent = '    ') {
+  const lines = [`${indent}- Cite: ${paperCitation(p)}`];
+  const abs = paperAbstract(p);
+  if (abs) lines.push(`${indent}- Abstract: ${abs}`);
+  return lines;
+}
+
+// The "## Papers" section added under an AI-written note.
+function papersSection(papers) {
+  const seen = new Set();
+  const list = [];
+  for (const p of papers.values()) {
+    if (seen.has(p)) continue;
+    seen.add(p);
+    list.push(p);
+  }
+  if (!list.length) return '';
+  const lines = ['', '', '## Papers', ''];
+  list.forEach((p, i) => {
+    lines.push(`${i + 1}. **${p.title.replace(/[[\]*_]/g, '')}**`);
+    lines.push(...paperLines(p));
+  });
+  return lines.join('\n');
+}
+
+function paperStatusNote(look) {
+  if (!look) return '';
+  if (look.failed) return ' Paper details were not available right now.';
+  if (look.found) return ` Added details for ${plural(look.found, 'paper')}.`;
+  return '';
+}
+
+/* =========================================================================
    Prompt builders
    ========================================================================= */
 
@@ -2480,7 +2777,7 @@ async function runSieve() {
     }
     if (mode === 'dump') {
       setStatus('Formatting links and quotes...', 'busy');
-      const dump = await buildCleanDump(tabs, tray);
+      const dump = await buildCleanDump(tabs, tray, signal);
       state.result = { markdown: dump.markdown, meta: dump.meta, refs: null, tabUrls: tabs.map(tabUrl) };
       const lines = [];
       if (dump.noAccess) {
@@ -2491,11 +2788,12 @@ async function runSieve() {
         state.notice = dump.noAccess ? { lines, actionLabel: 'ALLOW READING TABS', action: 'grant-all' } : { lines };
       }
       const skipped = dump.noAccess + dump.asleep;
-      setStatus(`Done: ${plural(tabs.length, 'tab')}${tray.length ? ` and ${plural(tray.length, 'quote')}` : ''}.${skipped ? ` Page details skipped for ${skipped}.` : ''}`, 'ok');
+      setStatus(`Done: ${plural(tabs.length, 'tab')}${tray.length ? ` and ${plural(tray.length, 'quote')}` : ''}.${skipped ? ` Page details skipped for ${skipped}.` : ''}${paperStatusNote(dump.look)}`, 'ok');
       return;
     }
 
     let job;
+    let paperSeeds = [];
     if (tabs.length <= 1) {
       let page = null;
       if (tabs.length === 1) {
@@ -2520,6 +2818,7 @@ async function runSieve() {
           page = null;
         }
       }
+      if (tabs.length === 1) paperSeeds = [{ url: page ? page.url : tabUrl(tabs[0]), doi: page ? page.doi : '' }];
       job = buildSingleJob(mode, page, tray);
       state.result.meta = resultMeta(mode, page ? [{ title: page.title || tabs[0].title, url: page.url }] : [], tray);
       setStatus(`Writing your ${MODES[mode].label.toLowerCase()}...`, 'busy');
@@ -2553,6 +2852,7 @@ async function runSieve() {
         }
         note.title = page.title || note.title;
         note.url = page.url || note.url;
+        note.doi = page.doi || '';
         try {
           note.text = cleanNote(await completeToString(buildMapJob(mode, page), signal));
         } catch (err) {
@@ -2566,11 +2866,15 @@ async function runSieve() {
         if (!note.text) note.text = 'The AI model returned nothing for this tab.';
         renderNotes();
       }
+      paperSeeds = state.notes.map((n) => ({ url: n.url, doi: n.doi || '' }));
       const usable = state.notes.filter((n) => n.status === 'done');
       if (!usable.length && !tray.length) {
         state.result.markdown = `None of the ticked tabs could be read.${titleOnlyLines(state.notes)}`;
         state.result.meta = resultMeta(mode, state.notes.map((n) => ({ title: n.title, url: n.url })), tray);
-        setStatus('No tab could be read. Hover a TITLE ONLY tag to see why.', 'error');
+        // A PDF can't be read, but its paper can still be looked up.
+        const look = state.settings.paperLookup ? await lookupPapers(paperSeeds, signal) : null;
+        if (look && look.papers.size) state.result.markdown += papersSection(look.papers);
+        setStatus(`No tab could be read. Hover a TITLE ONLY tag to see why.${paperStatusNote(look)}`, 'error');
         return;
       }
       setProgress(total / (total + 1));
@@ -2585,6 +2889,10 @@ async function runSieve() {
     }
 
     state.result.refs = job.refs || null;
+    // Paper lookups run while the model writes; they never fail the run.
+    const paperJob = state.settings.paperLookup && paperSeeds.length
+      ? lookupPapers(paperSeeds, signal).catch(() => null)
+      : null;
     const streamed = await streamCompletion(job, (delta) => {
       state.result.markdown += delta;
       scheduleRender();
@@ -2598,12 +2906,15 @@ async function runSieve() {
     state.result.markdown = cleanResult(state.result.markdown, mode, state.notes.length > 0);
     if (!state.result.markdown.trim()) throw new Error('The AI model sent back an empty answer. Try again, or pick a larger model in Settings.');
     state.result.markdown += titleOnlyLines(state.notes);
+    const look = paperJob ? await paperJob : null;
+    throwIfAborted(signal);
+    if (look && look.papers.size) state.result.markdown += papersSection(look.papers);
     setProgress(null);
-    let doneNote = '';
+    let doneNote = paperStatusNote(look);
     if (streamed && streamed.capped) {
-      doneNote = streamed.verdict === 'loop'
+      doneNote = (streamed.verdict === 'loop'
         ? ' The model kept repeating itself, so Sieve stopped it early. A larger model in Settings may do better.'
-        : ' The answer ran very long, so Sieve stopped it early.';
+        : ' The answer ran very long, so Sieve stopped it early.') + doneNote;
     }
     if (tabs.length === 1 && !state.tipShown) {
       state.tipShown = true;
@@ -2645,8 +2956,11 @@ function stopRun() {
    Mode 4: Instant Clean Dump (no AI)
    ========================================================================= */
 
-async function buildCleanDump(tabs, tray) {
+async function buildCleanDump(tabs, tray, signal) {
   const metas = await Promise.all(tabs.map((t) => extractMetaFromTab(t)));
+  const look = state.settings.paperLookup && metas.length
+    ? await lookupPapers(metas.map((m) => ({ url: m.url, title: m.title, doi: m.doi })), signal)
+    : null;
   const date = todayISO();
   const lines = [];
   if (metas.length) {
@@ -2656,9 +2970,11 @@ async function buildCleanDump(tabs, tray) {
       const title = (m.title || m.url).replace(/[[\]]/g, '');
       lines.push(`${i + 1}. [${title}](${m.url})`);
       const site = m.siteName && m.siteName.toLowerCase() !== domainOf(m.url).toLowerCase() ? m.siteName : '';
-      const details = [domainOf(m.url), site, m.byline, m.published, m.doi ? `doi:${m.doi}` : ''].filter(Boolean);
+      const details = [domainOf(m.url), site, m.byline, m.published, cleanDoi(m.doi) ? `doi:${cleanDoi(m.doi)}` : ''].filter(Boolean);
       lines.push(`    - ${details.join(' · ')}`);
-      if (m.description) lines.push(`    - ${m.description.replace(/\s*\n\s*/g, ' ')}`);
+      const paper = look && look.papers.get(m.url);
+      if (m.description && !(paper && paper.abstract)) lines.push(`    - ${m.description.replace(/\s*\n\s*/g, ' ')}`);
+      if (paper) lines.push(...paperLines(paper));
     });
     lines.push('');
   }
@@ -2681,7 +2997,8 @@ async function buildCleanDump(tabs, tray) {
     markdown: lines.join('\n').trim() + '\n',
     meta,
     noAccess: metas.filter((m) => m.skipped === 'access').length,
-    asleep: metas.filter((m) => m.skipped === 'asleep').length
+    asleep: metas.filter((m) => m.skipped === 'asleep').length,
+    look
   };
 }
 
@@ -3144,6 +3461,7 @@ function renderSettingsForm() {
   });
   ensureModelOption(s.ollamaModel);
   els.showPinned.checked = Boolean(s.showPinned);
+  els.paperLookup.checked = Boolean(s.paperLookup);
   renderObsidianSetting();
   document.querySelectorAll('input[name="outputMode"]').forEach((r) => { r.checked = r.value === s.outputMode; });
 }
@@ -3553,6 +3871,24 @@ function bindEvents() {
     await saveSettings(patch);
     renderSettingsForm();
   });
+  els.paperLookup.addEventListener('change', async () => {
+    if (!els.paperLookup.checked) {
+      await saveSettings({ paperLookup: false });
+      // Give the access back too, unless it is part of "all sites".
+      if (!hasAllSites()) await chrome.permissions.remove({ origins: PAPER_ORIGINS }).catch(() => false);
+      await refreshGrantedOrigins();
+      return;
+    }
+    const asked = requestOrigins(PAPER_ORIGINS); // before any await, so Chrome can show its prompt
+    const ok = await asked;
+    await refreshGrantedOrigins();
+    if (!ok) {
+      els.paperLookup.checked = false;
+      toast("Chrome didn't allow it, so paper lookups stay off.");
+      return;
+    }
+    await saveSettings({ paperLookup: true });
+  });
   els.showPinned.addEventListener('change', async () => {
     await saveSettings({ showPinned: els.showPinned.checked });
     await refreshTabs();
@@ -3865,7 +4201,7 @@ function cacheElements() {
   [
     'runDock', 'connPill', 'connText', 'openSettings', 'openSessions', 'sessionsCount', 'scroll',
     'tabsPanel', 'tabsCount', 'selectAll', 'tabsFold', 'tabsFoldMark', 'tabsBody', 'tabsSummary', 'tabsSummaryText', 'tabsShowAll',
-    'tabFind', 'tabFindWrap', 'tabsNoMatch', 'showPinned', 'tabList', 'tabsEmpty',
+    'tabFind', 'tabFindWrap', 'tabsNoMatch', 'showPinned', 'paperLookup', 'tabList', 'tabsEmpty',
     'trayPanel', 'trayCount', 'clearTray', 'trayList', 'trayEmpty',
     'formatDesc', 'runBtn', 'workload', 'statusDot', 'statusText', 'progress', 'progressFill',
     'notesPanel', 'notesCount', 'notesList', 'output', 'emptyState', 'hideHowItWorks', 'noticeBox', 'noticeText', 'noticeAction',

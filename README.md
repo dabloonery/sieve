@@ -9,6 +9,7 @@ Sieve is a Chrome extension that lives in the side panel. Tick the tabs you are 
 - **No AI needed.** Links & Quotes Only saves the titles, links and any lines you highlighted.
 - **AI on your own computer, if you want it.** Sieve can compare what the pages say, list dates and to-dos, or pull claims into a table, using Ollama or the model built into Chrome. You can also point it at any OpenAI-compatible server, such as LM Studio, llama.cpp or OpenRouter.
 - **Saved quotes.** Highlight a line on any page and press Alt+S, or right-click and save it.
+- **Paper details, if you want them.** Turn on Look up papers in Settings and, when a tab is an arXiv, DOI, PubMed or journal page, Sieve adds a citation, the authors, the year and the abstract to the note.
 - **Take the note anywhere.** Copy it into Google Docs, Word or Notion with the headings and links kept, save it as a PDF, download a .md file, or send it to Obsidian.
 
 Sieve is free. It has no account, no server and no analytics.
@@ -67,6 +68,8 @@ Pick "My own server" and enter an OpenAI-compatible address ending in `/v1`, a m
 Sieve reads a page only when you ask it to: when you tick a tab and press Distill, save a quote, or save and close tabs. Page text goes only to the AI you picked. With Ollama or Chrome's built-in AI, that stays on your computer.
 
 Your settings, saved quotes and closed sessions are kept in your browser's extension storage. Nothing is sent to dabloonery.
+
+Look up papers is off until you turn it on. When it's on and a tab is a paper, Sieve sends that paper's DOI, arXiv ID or PubMed ID (never the page, its address, or your other tabs) to [Semantic Scholar](https://www.semanticscholar.org/product/api). If Semantic Scholar is busy or doesn't know the paper, Sieve asks [OpenAlex](https://openalex.org) instead. Chrome asks for access to those two sites when you turn it on. If neither answers, the note is written without the paper details.
 
 Sieve asks for access to all sites only the first time you include more than one tab, because it then needs to read pages other than the one in front of you. You can take that access away any time in `chrome://extensions`.
 
