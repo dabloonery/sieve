@@ -3370,8 +3370,7 @@ function addArchiveLinks(md, archived) {
   }).join('\n');
 }
 
-/* =========================================================================
-   Zotero (Settings > "I use Zotero"; the bridge itself is zotero.js)
+/* ==================================================================   Zotero (Settings > "I use Zotero"; the bridge itself is zotero.js)
    ========================================================================= */
 
 // Zotero items for the note on screen: papers with their details, other tabs
