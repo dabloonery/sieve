@@ -5,16 +5,17 @@ in `STORE_SUBMISSION.md`, which stays out of the repo on purpose.
 
 | File | Size | What it shows |
 | --- | --- | --- |
-| `1-close-and-reopen.png` | 1280 × 800 | Closed Sessions with the "Lisbon trip" set, one video tab left open |
-| `2-a-note-for-each-set.png` | 1280 × 800 | The trip group and its Links & Quotes Only note (no AI) |
-| `3-compare-with-ai.png` | 1280 × 800 | Three research tabs and a Cross-Tab Comparison from local AI |
-| `4-saved-quotes.png` | 1280 × 800 | A highlighted line and the quote in Saved Quotes |
-| `5-copy-or-pdf.png` | 1280 × 800 | The clean print page the PDF button opens, light theme |
+| `1-save-as-a-note.png` | 1280 × 800 | The "Lisbon trip" note (Links & Quotes Only, no AI) and the Save & close button |
+| `2-reopen-later.png` | 1280 × 800 | Closed Sessions with three saved sets, ready to restore |
+| `3-compare-with-ai.png` | 1280 × 800 | A Cross-Tab Comparison of three research tabs from local AI |
+| `4-saved-quotes.png` | 1280 × 800 | A highlighted line on a page and the quote in Saved Quotes |
+| `5-copy-or-pdf.png` | 1280 × 800 | The clean print page the PDF button opens, and the export buttons |
 | `promo-small-440x280.png` | 440 × 280 | Small promo tile |
 | `promo-marquee-1400x560.png` | 1400 × 560 | Marquee (only needed to be featured) |
 
-Every page in them is made up (`demo/`: sites ending in `.example`), and each screenshot says so. The browser
-window is drawn, with no browser maker's marks.
+Every page in them is made up (`demo/`: sites ending in `.example`), and each screenshot says so. Each one is a short
+headline and one plain sentence on the left, with the real panel capture shown large (about 1.4 to 1.6 times its real
+size) on the right, cropped to the part the headline is about, so the text can be read at the size the store shows it.
 
 ## Redrawing them
 

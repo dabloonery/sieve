@@ -4,7 +4,7 @@ Turn open tabs into notes.
 
 Sieve is a Chrome extension that lives in the side panel. Tick the tabs you are done with and Sieve writes a short Markdown note of them. Then it closes the tabs and keeps the set in Closed Sessions, so you can reopen all of them later in one click.
 
-![Sieve's side panel after closing a group of trip tabs. Closed Sessions lists the set with a button to reopen it.](docs/close-and-reopen.png)
+![Sieve's side panel with a note of five trip tabs: each link, a highlighted line, and a button to save the note and close the tabs.](store/1-save-as-a-note.png)
 
 - **No AI needed.** Links & Quotes Only saves the titles, links and any lines you highlighted.
 - **AI on your own computer, if you want it.** Sieve can compare what the pages say, list dates and to-dos, or pull claims into a table, using Ollama or the model built into Chrome. You can also point it at any OpenAI-compatible server, such as LM Studio, llama.cpp or OpenRouter.
@@ -15,13 +15,15 @@ Sieve is free. It has no account, no server and no analytics.
 
 More at [dabloonery.com/sieve](https://dabloonery.com/sieve).
 
-![Three research tabs and the comparison Sieve wrote with a local model.](docs/compare-with-ai.png)
+![The comparison Sieve wrote of three research tabs with a local model.](store/3-compare-with-ai.png)
 
 The pages in these screenshots are made up.
 
 ## Install
 
-Sieve is on its way to the Chrome Web Store and Edge Add-ons. Until then, or if you want to run the code as it is here:
+Get it from the [Chrome Web Store](https://chromewebstore.google.com/detail/sieve-turn-open-tabs-into/pihpbhjfabecphgoflbmjeckbgglecil). It works in Edge, Brave and Vivaldi from there too.
+
+To run the code as it is here instead:
 
 1. Download this repo (Code, then Download ZIP) and unzip it, or `git clone https://github.com/dabloonery/sieve`.
 2. Open `chrome://extensions` and turn on Developer mode (top right).

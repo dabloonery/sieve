@@ -2,8 +2,8 @@
 <html lang="en-US"><head><meta charset="utf-8"><title>Sieve store art</title>
 <!-- Sieve's store screenshots and promo tiles. Not part of the package. make.sh renders one piece at a time:
        art = shot1 to shot5 (1280 x 800), small (440 x 280), marquee (1400 x 560).
-     Each screenshot is a drawn browser window (no browser maker's marks) holding two real captures from raw/: the
-     made-up page on the left and Sieve's panel on the right, under a headline. Colors are Sieve's Graphite tokens
+     Each screenshot puts a short headline and one plain sentence on the left and a real capture from raw/ (Sieve's
+     panel, or a made-up page) large on the right, cropped to the part the headline is about. Colors are Sieve's Graphite tokens
      (sidepanel.css). -->
 <style>
   :root { --bg:#141311; --raised:#1C1A17; --ink:#E6E2D8; --muted:#8C887F; --rule:#302D28; --accent:#E05A3F; --accent-text:#EE7258;
@@ -17,30 +17,20 @@
   .wordmark { font:600 17px/1 var(--mono); letter-spacing:.42em; color:var(--ink); }
   .note { font:400 12px/1.3 var(--sans); color:var(--muted); }
 
-  /* screenshot, 1280 x 800 */
+  /* screenshot, 1280 x 800: plain words on the left, the real panel capture large on the right (1.4x to 1.6x the
+     panel's real size, so its text reads at store-thumbnail size). */
   .shot { width:1280px; height:800px; }
-  .head { position:absolute; left:65px; right:65px; top:38px; }
-  .head .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:22px; }
-  .head .right { display:flex; align-items:center; gap:18px; }
-  .win { position:absolute; left:65px; top:150px; width:1150px; height:700px; background:#202020; border:1px solid #3a3a3a; border-bottom:0; }
-  .tabs { height:34px; display:flex; align-items:flex-end; gap:2px; padding:0 8px; background:#1a1a1a; font:12px/1 var(--sans); color:#c8c8c8; }
-  .tab { height:28px; width:136px; display:flex; align-items:center; gap:7px; padding:0 10px; border-radius:8px 8px 0 0; box-sizing:border-box; white-space:nowrap; overflow:hidden; position:relative; }
-  .tab.active { background:#2b2b2b; color:#eee; }
-  .tab .fav { width:14px; height:14px; border-radius:3px; flex:none; font:700 9px/14px var(--sans); color:#fff; text-align:center; }
-  .tab span { overflow:hidden; text-overflow:ellipsis; }
-  .tab.g { box-shadow:inset 0 -2px 0 var(--g); }
-  .chip { height:20px; align-self:center; margin:0 4px 0 6px; padding:0 9px; border-radius:6px; background:var(--g); color:#1a1a1a; font:600 11px/20px var(--sans); white-space:nowrap; }
-  .bar { height:38px; background:#2b2b2b; display:flex; align-items:center; gap:14px; padding:0 14px; color:#9a9a9a; font:14px var(--sans); }
-  .addr { flex:1; height:26px; border-radius:13px; background:#1c1c1c; color:#ddd; display:flex; align-items:center; padding:0 14px; font:13px var(--sans); }
-  .addr i { font-style:normal; color:#8a8a8a; }
-  .sicon { width:20px; height:20px; border-radius:3px; }
-  .content { display:flex; height:628px; }
-  .page { width:750px; height:628px; overflow:hidden; background:#fff; }
-  .page img, .panel img { display:block; width:100%; }
-  .panel { width:400px; overflow:hidden; border-left:1px solid #3a3a3a; box-sizing:border-box; background:var(--bg); }
-  .panel .ph { height:28px; display:flex; align-items:center; gap:7px; padding:0 10px; background:#202020; color:#ddd; font:13px var(--sans); border-bottom:1px solid #333; }
-  .panel .ph img { width:16px; height:16px; }
-  .panel .ph .x { margin-left:auto; color:#999; }
+  .words { position:absolute; left:72px; top:0; bottom:0; width:470px; display:flex; flex-direction:column; justify-content:center; gap:26px; }
+  .words h1 { font:700 50px/1.1 var(--sans); letter-spacing:-.02em; color:#F4F1EA; }
+  .words p { font:400 23px/1.45 var(--sans); color:#CFC9BD; margin:0; }
+  .words kbd { font:600 20px/1 var(--mono); color:#F4F1EA; border:1.5px solid #6b665d; border-bottom-width:3px; border-radius:6px; padding:3px 8px; }
+  .foot { position:absolute; left:72px; bottom:44px; display:flex; align-items:center; gap:14px; }
+  .foot img { width:26px; height:26px; }
+  .foot .note { font-size:15px; color:#8C887F; margin-left:8px; }
+  .cap { position:absolute; overflow:hidden; background:var(--bg); box-shadow:-24px 0 60px rgb(0 0 0 / .55); border:1px solid #3a3731; }
+  .cap img { position:absolute; left:0; display:block; }
+  .light { position:absolute; overflow:hidden; background:#fff; border-radius:6px; box-shadow:0 24px 70px rgb(0 0 0 / .6); }
+  .light img { position:absolute; display:block; }
 
   /* small tile, 440 x 280 */
   #small { width:440px; height:280px; background:#1C1A17; }
@@ -71,46 +61,38 @@
   <div class="pair"><div class="p1"><img src="raw/page-lisbon.png" alt=""></div><div class="p2"><img src="raw/panel-sessions.png" alt=""></div></div>
 </div>
 <script>
+  // Each piece: [raw file, crop x, crop y, crop w, crop h (raw pixels; raw captures are 2x), left, top, scale, light?]
   const SHOTS = {
-    shot1: { n: "01", k: "SAVE & CLOSE", h: "Close a pile of tabs. Reopen them later in one click.", page: "page-video", panel: "panel-sessions", tabs: ["videohub.example"], active: "videohub.example" },
-    shot2: { n: "02", k: "A NOTE FOR EACH SET", h: "Every saved set gets a short note with all the links.", page: "page-lisbon", panel: "panel-note",
-      group: ["Lisbon trip", "#f9ab6b", 0, 5], tabs: ["lisbon-guide.example", "tram28.example", "pasteis.example", "casa-azul.example", "lisboa-card.example", "videohub.example"], active: "lisbon-guide.example" },
-    shot3: { n: "03", k: "COMPARE WITH AI", h: "Researching? Local AI compares your tabs for you.", page: "page-journal", panel: "panel-compare",
-      group: ["Nap lit review", "#8ab4f8", 0, 3], tabs: ["jsmr.example", "preprints.example", "psych-university.example"], active: "jsmr.example" },
-    shot4: { n: "04", k: "SAVED QUOTES", h: "Highlight a line and press Alt+S to keep it.", page: "page-report", panel: "panel-quotes", tabs: ["energyagency.example", "jsmr.example"], active: "energyagency.example" },
-    shot5: { n: "05", k: "TAKE IT ANYWHERE", h: "Paste into Docs, Word or Notion, or save a PDF.", page: "page-print", panel: "panel-export", tabs: ["jsmr.example", "print"], active: "print" },
+    shot1: { h: "Save the tabs you're done with as one note.",
+      p: "Tick them in the side panel. Sieve keeps every link and the lines you highlighted, then closes the tabs.",
+      pieces: [["panel-note", 0, 0, 800, 1160, 668, 0, 0.69]] },
+    shot2: { h: "Bring the whole set back later.",
+      p: "Closed Sessions keeps your last 25 sets. One click reopens all the tabs, and the note is still there.",
+      pieces: [["panel-sessions", 40, 0, 760, 790, 640, 84, 0.8]] },
+    shot3: { h: "Compare sources with AI on your own computer.",
+      p: "Sieve can say where pages agree and where they don't, using Ollama or Chrome's built-in model. AI is optional.",
+      pieces: [["panel-compare", 0, 0, 800, 1160, 668, 0, 0.69]] },
+    shot4: { h: "Highlight a line. Press <kbd>Alt</kbd>+<kbd>S</kbd>. It's saved.",
+      p: "Saved quotes go into your next note with a link back to the page.",
+      pieces: [["panel-quotes", 0, 470, 800, 690, 680, 141, 0.75]], hi: ["page-report", 40, 630, 1360, 170, 72, 566, 0.44] },
+    shot5: { h: "Paste it into Docs, Word or Notion, or save a PDF.",
+      p: "Headings and links come along. You can also download a .md file or send it to Obsidian.",
+      pieces: [["page-print", 0, 0, 1500, 1100, 584, 80, 0.44, true], ["panel-export", 0, 990, 800, 70, 584, 590, 0.825]] },
   };
   const art = new URLSearchParams(location.search).get("art") || "shot1";
   const el = document.getElementById(art);
   if (el) el.style.display = "block";
   const s = SHOTS[art];
   if (s) {
-    const x = new XMLHttpRequest();
-    x.open("GET", "raw/tabs.json", false);
-    x.send();
-    const info = Object.fromEntries(JSON.parse(x.responseText).map((t) => [t.host, t]));
-    info.print = { host: "", path: "", title: "Nap lit review: Cross-Tab Comparison", site: "S", color: "#C84B31", print: true };
-    const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
-    const tabHtml = (h, g) => { const t = info[h]; return `<div class="tab${h === s.active ? " active" : ""}${g ? " g" : ""}" style="${g ? `--g:${g}` : ""}"><i class="fav" style="background:${t.color}">${esc(t.site[0])}</i><span>${esc(t.title)}</span></div>`; };
-    let tabs = "";
-    s.tabs.forEach((h, i) => {
-      const g = s.group && i >= s.group[2] && i < s.group[3] ? s.group[1] : "";
-      if (s.group && i === s.group[2]) tabs += `<div class="chip" style="--g:${s.group[1]}">${esc(s.group[0])}</div>`;
-      tabs += tabHtml(h, g);
-    });
-    const a = info[s.active];
-    const addr = a.print ? `<i>Sieve brief, ready to print or save as PDF</i>` : `${esc(a.host)}<i>${esc(a.path)}</i>`;
+    const piece = ([f, x, y, w, h, left, top, k, light]) =>
+      `<div class="${light ? "light" : "cap"}" style="left:${left}px;top:${top}px;width:${Math.round(w * k)}px;height:${Math.round(h * k)}px">` +
+      `<img src="raw/${f}.png" alt="" style="left:${-x * k}px;top:${-y * k}px;width:${(f.startsWith("page") ? 1500 : 800) * k}px"></div>`;
     const d = document.createElement("div");
     d.className = "art shot";
     d.style.display = "block";
-    d.innerHTML = `
-      <div class="head"><div class="top"><div class="kicker"><b>${s.n}</b>${esc(s.k)}</div>
-        <div class="right"><span class="note">Sample pages. Sites, studies and prices are made up.</span><span class="wordmark">SIEVE</span></div></div>
-        <h1>${esc(s.h)}</h1></div>
-      <div class="win"><div class="tabs">${tabs}</div>
-        <div class="bar"><span>&#8592;</span><span>&#8594;</span><span>&#8635;</span><div class="addr">${addr}</div><img class="sicon" src="../../icons/icon32.png" alt=""></div>
-        <div class="content"><div class="page"><img src="raw/${s.page}.png" alt=""></div>
-          <div class="panel"><div class="ph"><img src="../../icons/icon16.png" alt="">Sieve<span class="x">&#215;</span></div><img src="raw/${s.panel}.png" alt=""></div></div></div>`;
+    d.innerHTML = `<div class="words"><h1>${s.h}</h1><p>${s.p}</p>${s.hi ? "" : ""}</div>` +
+      s.pieces.map(piece).join("") + (s.hi ? piece([...s.hi, true]) : "") +
+      `<div class="foot"><img src="../../icons/icon32.png" alt=""><span class="wordmark">SIEVE</span><span class="note">The pages shown are made up.</span></div>`;
     document.body.append(d);
   }
 </script>
