@@ -157,7 +157,7 @@
           </label>
           <label class="choice">
             <input type="radio" name="startWith" value="openai">
-            <span class="choice-text"><span class="choice-title">My own server</span><span class="choice-desc">OpenRouter, LM Studio, llama.cpp or similar. You add the address next.</span></span>
+            <span class="choice-text"><span class="choice-title">OpenAI-compatible server</span><span class="choice-desc">llama.cpp, LM Studio, vLLM, OpenRouter, or anything else with an OpenAI-style API. You add the address next.</span></span>
           </label>
           <label class="choice">
             <input type="radio" name="startWith" value="none">
@@ -186,7 +186,7 @@
         <h2 class="group-title">AI provider</h2>
         <label class="radio"><input type="radio" name="provider" value="ollama"> <span>Ollama on this computer</span></label>
         <label class="radio"><input type="radio" name="provider" value="builtin"> <span>Chrome's built-in AI</span></label>
-        <label class="radio"><input type="radio" name="provider" value="openai"> <span>My own server (OpenAI-compatible)</span></label>
+        <label class="radio"><input type="radio" name="provider" value="openai"> <span>OpenAI-compatible server (llama.cpp, LM Studio, vLLM)</span></label>
 
         <div class="sub" data-provider-panel="ollama">
           <label class="field">
@@ -213,18 +213,33 @@
         </div>
 
         <div class="sub" data-provider-panel="openai">
+          <div class="field">
+            <span id="serverPresetTitle">Fill in the usual address for</span>
+            <div class="row" role="group" aria-labelledby="serverPresetTitle">
+              <button type="button" class="btn btn-small" data-server-preset="llamacpp" aria-pressed="false">LLAMA.CPP</button>
+              <button type="button" class="btn btn-small" data-server-preset="lmstudio" aria-pressed="false">LM STUDIO</button>
+              <button type="button" class="btn btn-small" data-server-preset="vllm" aria-pressed="false">VLLM</button>
+              <button type="button" class="btn btn-small" data-server-preset="openrouter" aria-pressed="false">OPENROUTER</button>
+            </div>
+          </div>
           <label class="field">
-            <span>Server address</span>
-            <input type="url" data-setting="openaiBaseUrl" placeholder="https://openrouter.ai/api/v1" spellcheck="false" autocomplete="off">
+            <span>Server address (ends in /v1)</span>
+            <input type="url" data-setting="openaiBaseUrl" placeholder="http://127.0.0.1:8080/v1" spellcheck="false" autocomplete="off">
           </label>
           <label class="field">
             <span>API key</span>
             <input type="password" data-setting="openaiApiKey" placeholder="Leave empty if your server has none" spellcheck="false" autocomplete="off">
           </label>
-          <label class="field">
-            <span>Model name</span>
-            <input type="text" data-setting="openaiModel" placeholder="e.g. meta-llama/llama-3.1-8b-instruct" spellcheck="false" autocomplete="off">
-          </label>
+          <div class="field">
+            <label for="openaiModelInput">Model name</label>
+            <div class="row">
+              <input type="text" id="openaiModelInput" list="openaiModelList" data-setting="openaiModel" placeholder="Press REFRESH to list your server's models" spellcheck="false" autocomplete="off">
+              <datalist id="openaiModelList"></datalist>
+              <button type="button" class="btn btn-small" id="refreshServerModels">REFRESH</button>
+            </div>
+          </div>
+          <p class="hint mono" id="serverStatus">Not checked yet.</p>
+          <p class="hint">llama.cpp: start <code>llama-server</code> with <code>-c 16384</code> or more so several tabs fit. LM Studio: start the server in the Developer tab. The key is kept only in this browser.</p>
         </div>
       </section>
 

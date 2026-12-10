@@ -654,6 +654,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-signal)
 .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--ink-primary); outline: none; }
 .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .row select { flex: 1; }
+.row input { flex: 1; width: auto; }
+.btn[aria-pressed="true"] { border-color: var(--accent-signal); color: var(--accent-text); }
+.hint code { font: 11px var(--font-mono); border: 1px solid var(--border-hairline); padding: 0 3px; border-radius: var(--radius); }
 .row-end { justify-content: flex-end; }
 .hint { margin: 0; font-size: 12px; color: var(--ink-muted); line-height: 1.45; }
 .hint.mono { font-size: 10.5px; }
