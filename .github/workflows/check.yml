@@ -15,7 +15,7 @@ jobs:
         with:
           node-version: 22
       # Syntax check of every script that ships. Sieve has no build step and no dependencies.
-      - run: for f in background.js sidepanel.js; do node --check "$f"; done
+      - run: for f in background.js sidepanel.js zotero.js; do node --check "$f"; done
       # Builds the store zip and checks it (scripts/pack.mjs): files present, sizes, summary length, script-src 'self',
       # no eval or remote scripts, no payment code.
       - run: node scripts/pack.mjs

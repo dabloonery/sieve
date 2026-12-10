@@ -2,6 +2,8 @@
 // All LLM fetch() streams run here (never in the service worker), and all
 // settings and state persist in chrome.storage.local.
 
+import { ZOTERO_PERMISSION, sendToZotero, downloadRis } from './zotero.js';
+
 /* =========================================================================
    Constants
    ========================================================================= */
@@ -22,7 +24,8 @@ const DEFAULT_SETTINGS = {
   closeExport: 'copy',
   showPinned: false,
   outputMode: 'synthesis',
-  paperLookup: false  // opt-in: sends paper IDs (never pages) to Semantic Scholar / OpenAlex
+  paperLookup: false, // opt-in: sends paper IDs (never pages) to Semantic Scholar / OpenAlex
+  zotero: false       // shows the Zotero button
 };
 
 const LIMITS = {
@@ -307,7 +310,8 @@ async function loadState() {
       markdown: data.lastResult.markdown,
       meta: data.lastResult.meta || null,
       refs: data.lastResult.refs || null,
-      tabUrls: Array.isArray(data.lastResult.tabUrls) ? data.lastResult.tabUrls : []
+      tabUrls: Array.isArray(data.lastResult.tabUrls) ? data.lastResult.tabUrls : [],
+      items: Array.isArray(data.lastResult.items) ? data.lastResult.items : []
     };
   }
 }
@@ -353,6 +357,7 @@ async function persistResult() {
       meta: state.result.meta,
       refs: state.result.refs || null,
       tabUrls: state.result.tabUrls || [],
+      items: state.result.items || [],
       savedAt: new Date().toISOString()
     }
   });
@@ -1713,6 +1718,27 @@ function papersSection(papers) {
   return lines.join('\n');
 }
 
+// What the Zotero button sends: every tab in the note, papers with their
+// looked-up details and other pages as web pages.
+function resultItems(pages, look) {
+  const seen = new Set();
+  const items = [];
+  for (const pg of pages) {
+    if (!pg || !pg.url || seen.has(pg.url)) continue;
+    seen.add(pg.url);
+    const paper = look && look.papers ? look.papers.get(pg.url) : null;
+    items.push({
+      url: pg.url,
+      title: pg.title || '',
+      byline: pg.byline || '',
+      published: pg.published || '',
+      siteName: pg.siteName || '',
+      paper: paper || null
+    });
+  }
+  return items;
+}
+
 function paperStatusNote(look) {
   if (!look) return '';
   if (look.failed) return ' Paper details were not available right now.';
@@ -2778,7 +2804,7 @@ async function runSieve() {
     if (mode === 'dump') {
       setStatus('Formatting links and quotes...', 'busy');
       const dump = await buildCleanDump(tabs, tray, signal);
-      state.result = { markdown: dump.markdown, meta: dump.meta, refs: null, tabUrls: tabs.map(tabUrl) };
+      state.result = { markdown: dump.markdown, meta: dump.meta, refs: null, tabUrls: tabs.map(tabUrl), items: dump.items };
       const lines = [];
       if (dump.noAccess) {
         lines.push(`Every link is listed, but author, date and summary are missing for ${plural(dump.noAccess, 'tab')}: Chrome hasn't given Sieve access to read ${dump.noAccess === 1 ? 'that site' : 'those sites'}.`);
@@ -2818,7 +2844,11 @@ async function runSieve() {
           page = null;
         }
       }
-      if (tabs.length === 1) paperSeeds = [{ url: page ? page.url : tabUrl(tabs[0]), doi: page ? page.doi : '' }];
+      if (tabs.length === 1) {
+        paperSeeds = [page
+          ? { url: page.url, title: page.title || tabs[0].title, doi: page.doi, byline: page.byline, published: page.published, siteName: page.siteName }
+          : { url: tabUrl(tabs[0]), title: tabs[0].title, doi: '' }];
+      }
       job = buildSingleJob(mode, page, tray);
       state.result.meta = resultMeta(mode, page ? [{ title: page.title || tabs[0].title, url: page.url }] : [], tray);
       setStatus(`Writing your ${MODES[mode].label.toLowerCase()}...`, 'busy');
@@ -2853,6 +2883,7 @@ async function runSieve() {
         note.title = page.title || note.title;
         note.url = page.url || note.url;
         note.doi = page.doi || '';
+        note.page = { byline: page.byline || '', published: page.published || '', siteName: page.siteName || '' };
         try {
           note.text = cleanNote(await completeToString(buildMapJob(mode, page), signal));
         } catch (err) {
@@ -2866,7 +2897,7 @@ async function runSieve() {
         if (!note.text) note.text = 'The AI model returned nothing for this tab.';
         renderNotes();
       }
-      paperSeeds = state.notes.map((n) => ({ url: n.url, doi: n.doi || '' }));
+      paperSeeds = state.notes.map((n) => ({ url: n.url, title: n.title, doi: n.doi || '', ...(n.page || {}) }));
       const usable = state.notes.filter((n) => n.status === 'done');
       if (!usable.length && !tray.length) {
         state.result.markdown = `None of the ticked tabs could be read.${titleOnlyLines(state.notes)}`;
@@ -2874,6 +2905,7 @@ async function runSieve() {
         // A PDF can't be read, but its paper can still be looked up.
         const look = state.settings.paperLookup ? await lookupPapers(paperSeeds, signal) : null;
         if (look && look.papers.size) state.result.markdown += papersSection(look.papers);
+        state.result.items = resultItems(paperSeeds, look);
         setStatus(`No tab could be read. Hover a TITLE ONLY tag to see why.${paperStatusNote(look)}`, 'error');
         return;
       }
@@ -2909,6 +2941,7 @@ async function runSieve() {
     const look = paperJob ? await paperJob : null;
     throwIfAborted(signal);
     if (look && look.papers.size) state.result.markdown += papersSection(look.papers);
+    state.result.items = resultItems(paperSeeds, look);
     setProgress(null);
     let doneNote = paperStatusNote(look);
     if (streamed && streamed.capped) {
@@ -2998,7 +3031,8 @@ async function buildCleanDump(tabs, tray, signal) {
     meta,
     noAccess: metas.filter((m) => m.skipped === 'access').length,
     asleep: metas.filter((m) => m.skipped === 'asleep').length,
-    look
+    look,
+    items: resultItems(metas, look)
   };
 }
 
@@ -3157,6 +3191,68 @@ async function sendToObsidian(text, title) {
 // Save & close is always there: with a brief of the ticked tabs it saves the
 // brief, otherwise it saves their links and quotes. Copy, .md and Obsidian
 // need a result, so they show only once there is one.
+/* =========================================================================
+   Zotero (Settings > "I use Zotero"; the bridge itself is zotero.js)
+   ========================================================================= */
+
+// Zotero items for the note on screen: papers with their details, other tabs
+// as web pages. Notes saved before 1.0.1 have no item list, so their tab
+// addresses are sent as plain web pages.
+function zoteroItems(result = state.result) {
+  const list = Array.isArray(result.items) && result.items.length
+    ? result.items
+    : (result.tabUrls || []).map((url) => ({ url, title: (state.tabs.find((t) => tabUrl(t) === url) || {}).title || url }));
+  return list.map((it) => {
+    const p = it.paper;
+    if (p) {
+      return {
+        type: p.venue ? 'journalArticle' : (p.arxiv ? 'preprint' : 'journalArticle'),
+        title: p.title,
+        authors: p.authors,
+        date: p.year ? String(p.year) : '',
+        container: p.venue || (p.arxiv ? 'arXiv' : ''),
+        volume: p.volume,
+        pages: p.pages,
+        doi: p.doi,
+        url: p.doi ? `https://doi.org/${p.doi}` : (p.arxiv ? `https://arxiv.org/abs/${p.arxiv}` : it.url),
+        abstract: p.abstract
+      };
+    }
+    return {
+      type: 'webpage',
+      title: it.title || it.url,
+      authors: it.byline ? [{ name: it.byline }] : [],
+      date: /^\d{4}/.test(it.published || '') ? it.published.slice(0, 10) : '',
+      container: it.siteName || domainOf(it.url),
+      url: it.url
+    };
+  });
+}
+
+async function sendNoteToZotero() {
+  const items = zoteroItems();
+  if (!items.length) {
+    toast('This note has no tabs to send to Zotero.');
+    return;
+  }
+  els.zoteroBtn.disabled = true;
+  try {
+    const n = await sendToZotero(items);
+    flashButton(els.zoteroBtn, 'SENT \u2713');
+    toast(`Sent ${plural(n, 'item')} to Zotero, into the collection you have open there.`);
+  } catch (err) {
+    if (err && err.code === 'ZOTERO_OFFLINE') {
+      downloadRis(items, exportFilename().replace(/\.md$/, '.ris'));
+      toast("Zotero isn't open, so Sieve saved a .ris file instead. Open it in Zotero, or start Zotero and press ZOTERO again.", 6000);
+    } else {
+      flashButton(els.zoteroBtn, 'FAILED', false);
+      toast(err && err.message ? err.message : "Zotero didn't take the items.", 5000);
+    }
+  } finally {
+    els.zoteroBtn.disabled = false;
+  }
+}
+
 function updateExportButtons() {
   const has = Boolean(state.result.markdown.trim()) && !state.running;
   els.exportBar.hidden = false;
@@ -3205,7 +3301,7 @@ async function saveBriefAndClose() {
       const hadBrief = Boolean(state.result.markdown.trim());
       setStatus(hadBrief ? 'The brief on screen is for other tabs. Saving links and quotes for these instead...' : 'No brief yet. Saving the links and quotes instead...', 'busy');
       const dump = await buildCleanDump(tabs, state.tray);
-      saved = { markdown: dump.markdown, meta: dump.meta, refs: null, tabUrls: tabs.map(tabUrl) };
+      saved = { markdown: dump.markdown, meta: dump.meta, refs: null, tabUrls: tabs.map(tabUrl), items: dump.items };
       if (hadBrief) {
         generated = 'other';
       } else {
@@ -3462,6 +3558,8 @@ function renderSettingsForm() {
   ensureModelOption(s.ollamaModel);
   els.showPinned.checked = Boolean(s.showPinned);
   els.paperLookup.checked = Boolean(s.paperLookup);
+  els.useZotero.checked = Boolean(s.zotero);
+  els.zoteroBtn.hidden = !s.zotero;
   renderObsidianSetting();
   document.querySelectorAll('input[name="outputMode"]').forEach((r) => { r.checked = r.value === s.outputMode; });
 }
@@ -3871,6 +3969,24 @@ function bindEvents() {
     await saveSettings(patch);
     renderSettingsForm();
   });
+  els.useZotero.addEventListener('change', async () => {
+    if (!els.useZotero.checked) {
+      await saveSettings({ zotero: false });
+      renderSettingsForm();
+      return;
+    }
+    const asked = requestOrigins([ZOTERO_PERMISSION]); // before any await, so Chrome can show its prompt
+    const ok = await asked;
+    await refreshGrantedOrigins();
+    if (!ok) {
+      els.useZotero.checked = false;
+      toast("Chrome didn't allow Sieve to reach Zotero, so the button stays off.");
+      return;
+    }
+    await saveSettings({ zotero: true });
+    renderSettingsForm();
+  });
+  els.zoteroBtn.addEventListener('click', sendNoteToZotero);
   els.paperLookup.addEventListener('change', async () => {
     if (!els.paperLookup.checked) {
       await saveSettings({ paperLookup: false });
@@ -4201,7 +4317,7 @@ function cacheElements() {
   [
     'runDock', 'connPill', 'connText', 'openSettings', 'openSessions', 'sessionsCount', 'scroll',
     'tabsPanel', 'tabsCount', 'selectAll', 'tabsFold', 'tabsFoldMark', 'tabsBody', 'tabsSummary', 'tabsSummaryText', 'tabsShowAll',
-    'tabFind', 'tabFindWrap', 'tabsNoMatch', 'showPinned', 'paperLookup', 'tabList', 'tabsEmpty',
+    'tabFind', 'tabFindWrap', 'tabsNoMatch', 'showPinned', 'paperLookup', 'useZotero', 'zoteroBtn', 'tabList', 'tabsEmpty',
     'trayPanel', 'trayCount', 'clearTray', 'trayList', 'trayEmpty',
     'formatDesc', 'runBtn', 'workload', 'statusDot', 'statusText', 'progress', 'progressFill',
     'notesPanel', 'notesCount', 'notesList', 'output', 'emptyState', 'hideHowItWorks', 'noticeBox', 'noticeText', 'noticeAction',

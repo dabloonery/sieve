@@ -10,6 +10,7 @@ Sieve is a Chrome extension that lives in the side panel. Tick the tabs you are 
 - **AI on your own computer, if you want it.** Sieve can compare what the pages say, list dates and to-dos, or pull claims into a table, using Ollama or the model built into Chrome. You can also point it at any OpenAI-compatible server, such as LM Studio, llama.cpp or OpenRouter.
 - **Saved quotes.** Highlight a line on any page and press Alt+S, or right-click and save it.
 - **Paper details, if you want them.** Turn on Look up papers in Settings and, when a tab is an arXiv, DOI, PubMed or journal page, Sieve adds a citation, the authors, the year and the abstract to the note.
+- **Send it to Zotero.** Turn on I use Zotero in Settings and a ZOTERO button sends the note's papers (with their details) and pages to the collection you have open in Zotero. If Zotero isn't open, you get a .ris file instead.
 - **Take the note anywhere.** Copy it into Google Docs, Word or Notion with the headings and links kept, save it as a PDF, download a .md file, or send it to Obsidian.
 
 Sieve is free. It has no account, no server and no analytics.
@@ -69,6 +70,8 @@ Sieve reads a page only when you ask it to: when you tick a tab and press Distil
 
 Your settings, saved quotes and closed sessions are kept in your browser's extension storage. Nothing is sent to dabloonery.
 
+The Zotero button talks only to the Zotero app on your own computer (`127.0.0.1:23119`). Chrome asks for access to it when you turn the button on.
+
 Look up papers is off until you turn it on. When it's on and a tab is a paper, Sieve sends that paper's DOI, arXiv ID or PubMed ID (never the page, its address, or your other tabs) to [Semantic Scholar](https://www.semanticscholar.org/product/api). If Semantic Scholar is busy or doesn't know the paper, Sieve asks [OpenAlex](https://openalex.org) instead. Chrome asks for access to those two sites when you turn it on. If neither answers, the note is written without the paper details.
 
 Sieve asks for access to all sites only the first time you include more than one tab, because it then needs to read pages other than the one in front of you. You can take that access away any time in `chrome://extensions`.
@@ -84,6 +87,7 @@ Plain JavaScript, HTML and CSS. No framework, no bundler, no build step.
 | `manifest.json` | Permissions, the side panel, and keyboard shortcuts. |
 | `background.js` | Opens the side panel, adds the right-click menu and the Alt+S shortcut, and sets up the Ollama Origin rule. It keeps no state. |
 | `sidepanel.html`, `sidepanel.css` | The panel. |
+| `zotero.js` | Sends items to the Zotero app through its local connector, or saves them as a .ris file. It has nothing Sieve-specific in it, so other extensions can copy it. |
 | `sidepanel.js` | Everything else: reading tabs, talking to the AI, writing the note, export, saved quotes and Closed Sessions. All data is kept in `chrome.storage.local`. |
 
 With more than one tab, Sieve asks the model for a short note on each page first, then writes the final note from those. That keeps small local models (3B to 8B) on track.

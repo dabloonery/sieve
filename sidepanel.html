@@ -128,6 +128,7 @@
         <button type="button" class="btn" id="pdfBtn" title="Opens the print dialog. Choose Save as PDF to keep a copy.">PDF</button>
         <button type="button" class="btn" id="downloadBtn" title="Downloads the brief as a Markdown (.md) file.">.MD FILE</button>
         <button type="button" class="btn" id="obsidianBtn" title="Creates a new note in Obsidian." hidden>OBSIDIAN</button>
+        <button type="button" class="btn" id="zoteroBtn" title="Adds the note's papers and pages to the collection you have open in Zotero. If Zotero isn't open, saves a .ris file instead." hidden>ZOTERO</button>
       </div>
       <button type="button" class="btn btn-close" id="closeTabsBtn">
         <span id="closeTabsLabel">SAVE &amp; CLOSE TABS</span>
@@ -259,6 +260,8 @@
         </div>
         <label class="check"><input type="checkbox" id="paperLookup" aria-describedby="paperLookupHint"> <span>Look up papers: when a tab is a paper, add its citation, authors and abstract to the note</span></label>
         <p class="hint" id="paperLookupHint">This sends the paper's DOI, arXiv ID or PubMed ID to Semantic Scholar, or to OpenAlex if Semantic Scholar is busy. Nothing else leaves your browser: not the page, its address, or your other tabs.</p>
+        <label class="check"><input type="checkbox" id="useZotero" aria-describedby="zoteroHint"> <span>I use Zotero: add a button that sends the note's papers and pages there</span></label>
+        <p class="hint" id="zoteroHint">They go into the collection you have open in the Zotero app on this computer. Sieve talks only to Zotero, at 127.0.0.1. If Zotero isn't open, you get a .ris file instead.</p>
       </section>
 
       <details class="group group-fold">
