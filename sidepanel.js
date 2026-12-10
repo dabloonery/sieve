@@ -953,7 +953,7 @@ const FORMAT_DESC = {
   synthesis: 'Where the tabs agree, where they conflict, and the key facts. With one tab you get a brief of that page.',
   actions: 'Only concrete tasks (- [ ]), requirements and due dates.',
   claims: 'Facts and numbers in a table, each with its source link.',
-  dump: 'Titles, links, page details and your quotes, formatted instantly. No AI involved.'
+  dump: 'Titles, links, page details and your quotes. No AI involved.'
 };
 
 // Rough model size in billions of parameters, from the model name or file size.
