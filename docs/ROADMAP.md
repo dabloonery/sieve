@@ -11,7 +11,8 @@ What's next for Sieve. Started 2026-12-10. Add new plans here as sections, not a
 | Zotero export | Merged for 1.0.1 (PR 9) |
 | Archive sources (Wayback Machine) | Merged for 1.0.1 (PR 10) |
 | OpenAI-compatible servers up front (llama.cpp, LM Studio, vLLM) | In review for 1.0.1 (2026-12-10) |
-| "Brief" to "note" in the interface | Planned for 1.0.1, then new screenshots |
+| "Brief" to "note" in the interface | In review for 1.0.1 with the one-press change (2026-12-15), then new screenshots |
+| One-press Save note & close, formats under More options | In review for 1.0.1 (2026-12-15) |
 
 ## Ground rules
 
@@ -51,6 +52,17 @@ OpenAI-compatible server, including llama.cpp" first.
 
 The store and site say Sieve turns tabs into notes, but the panel still says "brief" in places (the Distill step,
 the Copy and .md buttons' tooltips). Rename them to "note", then redraw the store screenshots.
+
+### 1.0.1: one press to save and close
+
+Simulated runs of a researcher with llama-server and a person with 40 tabs and no AI (2026-12-15) showed where
+people got stuck: after ticking tabs you faced a four-way format grid and two big buttons, and Save & close kept only
+links unless you pressed Distill first. Now one main button, SAVE NOTE & CLOSE, writes the note, saves it in Closed
+Sessions and closes the tabs; if the note fails or is stopped, nothing is closed. With no AI it saves the links and
+quotes instead, never a dead end. The kind of note and "write the note, keep the tabs" sit under More options,
+which remembers whether it was open. The note no longer appears a few words at a time: the status line counts the
+words and the finished note shows at once. Shift-click ticks a range of tabs. After a save, the old note leaves the
+screen at the next tick. Closed Sessions are named after their first three tabs and get a find box at 8 or more.
 
 ## Ideas, not planned
 

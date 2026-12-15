@@ -44,23 +44,22 @@
         </div>
       </section>
 
-      <!-- 02: output format -->
-      <section class="block" aria-labelledby="formatTitle">
-        <div class="block-head">
-          <span class="block-title" id="formatTitle"><span class="block-num">02</span>OUTPUT FORMAT</span>
-        </div>
-        <div class="format-grid" role="radiogroup" aria-labelledby="formatTitle">
-          <label class="format-opt"><input type="radio" name="outputMode" value="synthesis"><span>Cross-Tab Comparison</span></label>
-          <label class="format-opt"><input type="radio" name="outputMode" value="actions"><span>Action &amp; Deadline Checklist</span></label>
-          <label class="format-opt"><input type="radio" name="outputMode" value="claims"><span>Claims &amp; Citations Table</span></label>
-          <label class="format-opt"><input type="radio" name="outputMode" value="dump"><span>Links &amp; Quotes Only</span></label>
-        </div>
-        <p class="format-desc" id="formatDesc"></p>
-      </section>
-
+      <!-- One main button; the kind of note and "write without closing" sit under More options. -->
       <div class="run-block run-dock" id="runDock">
-        <button type="button" class="btn btn-run" id="runBtn" title="Shortcut: Ctrl+Enter (Cmd+Enter on Mac)">DISTILL 1 TAB</button>
+        <button type="button" class="btn btn-run" id="closeTabsBtn"><span id="closeTabsLabel">TICK A TAB TO START</span></button>
         <p class="workload" id="workload" aria-live="polite"></p>
+        <button type="button" class="link-btn link-btn-left more-toggle" id="moreToggle" aria-expanded="false" aria-controls="morePanel">MORE OPTIONS<span class="fold-mark" id="moreMark" aria-hidden="true">+</span></button>
+        <div class="more-panel" id="morePanel" hidden>
+          <span class="more-title" id="formatTitle">KIND OF NOTE</span>
+          <div class="format-grid" role="radiogroup" aria-labelledby="formatTitle">
+            <label class="format-opt"><input type="radio" name="outputMode" value="synthesis"><span>Compare</span></label>
+            <label class="format-opt"><input type="radio" name="outputMode" value="actions"><span>Action &amp; Deadline Checklist</span></label>
+            <label class="format-opt"><input type="radio" name="outputMode" value="claims"><span>Claims &amp; Citations Table</span></label>
+            <label class="format-opt"><input type="radio" name="outputMode" value="dump"><span>Links &amp; Quotes Only</span></label>
+          </div>
+          <p class="format-desc" id="formatDesc"></p>
+          <button type="button" class="btn" id="runBtn" title="Shortcut: Ctrl+Enter (Cmd+Enter on Mac)">WRITE THE NOTE, KEEP THE TABS</button>
+        </div>
       </div>
       <div class="status is-idle" id="statusBlock" role="status">
         <div class="status-line">
@@ -86,8 +85,8 @@
           </div>
           <ol class="steps">
             <li><span class="mono">1</span> Tick the tabs you are done with.</li>
-            <li><span class="mono">2</span> Press Distill to get a brief of them.</li>
-            <li><span class="mono">3</span> Save and close the tabs. Reopen them any time from Closed Sessions.</li>
+            <li><span class="mono">2</span> Press Save note &amp; close. Sieve writes a note of them, then closes them.</li>
+            <li><span class="mono">3</span> Reopen them any time from Closed Sessions.</li>
           </ol>
           <p class="empty-foot">Every feature is free.</p>
         </div>
@@ -122,18 +121,15 @@
       </button>
     </div>
 
-    <footer class="export-bar" id="exportBar" aria-label="Save and close" hidden>
-      <div class="export-row" id="exportRow" hidden>
-        <button type="button" class="btn" id="copyBtn" title="Copies the brief with its formatting and links, ready to paste into Google Docs, Word, Notion or an email. Markdown apps get Markdown.">COPY</button>
+    <footer class="export-bar" id="exportBar" aria-label="Copy or send the note" hidden>
+      <div class="export-row" id="exportRow">
+        <button type="button" class="btn" id="copyBtn" title="Copies the note with its formatting and links, ready to paste into Google Docs, Word, Notion or an email. Markdown apps get Markdown.">COPY</button>
         <button type="button" class="btn" id="pdfBtn" title="Opens the print dialog. Choose Save as PDF to keep a copy.">PDF</button>
-        <button type="button" class="btn" id="downloadBtn" title="Downloads the brief as a Markdown (.md) file.">.MD FILE</button>
+        <button type="button" class="btn" id="downloadBtn" title="Downloads the note as a Markdown (.md) file.">.MD FILE</button>
         <button type="button" class="btn" id="obsidianBtn" title="Creates a new note in Obsidian." hidden>OBSIDIAN</button>
         <button type="button" class="btn" id="zoteroBtn" title="Adds the note's papers and pages to the collection you have open in Zotero. If Zotero isn't open, saves a .ris file instead." hidden>ZOTERO</button>
         <button type="button" class="btn" id="archiveBtn" title="Saves each page in the note to the Wayback Machine and adds a link to the archived copy." hidden>ARCHIVE</button>
       </div>
-      <button type="button" class="btn btn-close" id="closeTabsBtn">
-        <span id="closeTabsLabel">SAVE &amp; CLOSE TABS</span>
-      </button>
     </footer>
   </div>
 
@@ -142,7 +138,7 @@
     <div class="welcome-body">
       <span class="wordmark">SIEVE</span>
       <h1 class="welcome-title" id="welcomeTitle">Close tabs without fear.</h1>
-      <p class="welcome-lede">Sieve writes a short Markdown brief of the tabs you've been keeping open, then closes them. You can bring any set back from Closed Sessions.</p>
+      <p class="welcome-lede">Sieve writes a short note of the tabs you've been keeping open, then closes them. You can bring any set back from Closed Sessions.</p>
 
       <div class="block">
         <div class="block-head"><span class="block-title" id="startTitle">HOW DO YOU WANT TO START?</span></div>
@@ -254,7 +250,7 @@
           </select>
         </label>
         <label class="field">
-          <span>When I save a brief and close tabs</span>
+          <span>When I save a note and close tabs</span>
           <select data-setting="closeExport">
             <option value="copy">Also copy it to the clipboard</option>
             <option value="download">Also download it as a Markdown (.md) file</option>
@@ -263,7 +259,7 @@
           </select>
         </label>
         <label class="check"><input type="checkbox" id="showPinned"> <span>Show pinned tabs in the list</span></label>
-        <label class="check"><input type="checkbox" id="useObsidian"> <span>I use Obsidian: add a button that sends the brief there, and copy plain Markdown</span></label>
+        <label class="check"><input type="checkbox" id="useObsidian"> <span>I use Obsidian: add a button that sends the note there, and copy plain Markdown</span></label>
         <div id="obsidianFields" hidden>
           <label class="field">
             <span>Obsidian vault name (optional)</span>
@@ -302,7 +298,7 @@
           <label class="field">
             <span>Format</span>
             <select id="promptMode">
-              <option value="synthesis">Cross-Tab Comparison</option>
+              <option value="synthesis">Compare</option>
               <option value="actions">Action &amp; Deadline Checklist</option>
               <option value="claims">Claims &amp; Citations Table</option>
             </select>
@@ -332,9 +328,14 @@
       <button type="button" class="btn btn-ghost" data-close-drawer>CLOSE</button>
     </div>
     <div class="drawer-body drawer-body-flush">
-      <p class="drawer-intro">Every time you save a brief and close tabs, the brief and the list of tabs land here. Restore puts the tabs back. The last 25 are kept.</p>
+      <p class="drawer-intro">Every time you save a note and close tabs, the note and the list of tabs land here. Restore puts the tabs back. The last 25 are kept.</p>
+      <div class="tab-find session-find" id="sessionFindWrap" hidden>
+        <label class="sr-only" for="sessionFind">Find a closed session by tab title or site</label>
+        <input type="search" id="sessionFind" placeholder="Find by tab title or site" autocomplete="off" spellcheck="false">
+      </div>
       <ul class="archive-list" id="archiveList"></ul>
-      <p class="block-empty drawer-empty" id="archiveEmpty">Nothing here yet. Use SAVE BRIEF &amp; CLOSE under a brief and the tabs will show up here.</p>
+      <p class="block-empty drawer-empty" id="archiveNoMatch" hidden>No closed sessions match.</p>
+      <p class="block-empty drawer-empty" id="archiveEmpty">Nothing here yet. Tick some tabs and press SAVE NOTE &amp; CLOSE, and they will show up here.</p>
     </div>
   </aside>
 
@@ -348,7 +349,7 @@
         <p class="about-name">SIEVE</p>
         <p class="about-version mono" id="aboutVersion"></p>
       </div>
-      <p class="about-line">Turns your open tabs into a Markdown brief, so you can close them and get them back any time.</p>
+      <p class="about-line">Turns your open tabs into a note, so you can close them and get them back any time.</p>
       <p class="about-privacy">Sieve keeps your settings, quotes and closed sessions in this browser. Page text goes only to the AI you pick (Ollama on this computer, Chrome's built-in AI, or your own server). If you turn on Look up papers, a paper's DOI or arXiv ID goes to Semantic Scholar or OpenAlex, and nothing else does. If you press ARCHIVE, the note's page addresses go to the Internet Archive. <a href="https://dabloonery.com/sieve-privacy" target="_blank" rel="noopener noreferrer">Privacy policy</a></p>
       <p class="about-source">Sieve is open source under the Apache 2.0 license. <a href="https://github.com/dabloonery/sieve" target="_blank" rel="noopener noreferrer">Source code on GitHub</a></p>
       <a class="about-credit" href="https://dabloonery.com" target="_blank" rel="noopener noreferrer"><span class="studio-dot" aria-hidden="true"></span>Made by dabloonery</a>

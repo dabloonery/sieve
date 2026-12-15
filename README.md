@@ -80,7 +80,7 @@ Recent versions of Chrome on desktop include a small model (Gemini Nano). If you
 
 ## Privacy
 
-Sieve reads a page only when you ask it to: when you tick a tab and press Distill, save a quote, or save and close tabs. Page text goes only to the AI you picked. With a server on your own computer (llama.cpp, LM Studio, Ollama) or Chrome's built-in AI, it stays on your computer. An API key you enter is kept only in your browser.
+Sieve reads a page only when you ask it to: when you tick tabs and press Save note & close (or write a note without closing), or save a quote. Page text goes only to the AI you picked. With a server on your own computer (llama.cpp, LM Studio, Ollama) or Chrome's built-in AI, it stays on your computer. An API key you enter is kept only in your browser.
 
 Your settings, saved quotes and closed sessions are kept in your browser's extension storage. Nothing is sent to dabloonery.
 
