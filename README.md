@@ -2,7 +2,7 @@
 
 Turn open tabs into notes.
 
-Sieve is a Chrome extension that lives in the side panel. Tick the tabs you are done with and Sieve writes a short Markdown note of them. Then it closes the tabs and keeps the set in Closed Sessions, so you can reopen all of them later in one click.
+Sieve is a Chrome extension that lives in the side panel. Tick the tabs you are done with and Sieve writes a short Markdown note of them. Then it closes the tabs and keeps the set under Closed tabs, so you can reopen all of them later in one click.
 
 ![Sieve's side panel with a note of five trip tabs: each link, a highlighted line, and a button to save the note and close the tabs.](store/1-save-as-a-note.png)
 

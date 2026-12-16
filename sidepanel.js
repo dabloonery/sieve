@@ -915,7 +915,7 @@ function visibleRangeIds(fromId, toId) {
 }
 
 // After Save & close, the note on screen belongs to tabs that are gone (it is
-// kept in Closed Sessions). The next tick or SHOW ALL TABS starts a new job,
+// kept in Closed tabs). The next tick or SHOW ALL TABS starts a new job,
 // so the old note and its "Closed N tabs" notice leave the screen.
 function clearClosedResult() {
   if (!state.resultClosed || state.running) return;
@@ -978,6 +978,8 @@ function renderTray({ freshIds = [] } = {}) {
   els.trayEmpty.hidden = count > 0;
   els.trayList.hidden = count === 0;
   els.clearTray.hidden = count === 0;
+  // The section shows only once there is a quote; How it works tells how.
+  els.trayPanel.hidden = count === 0;
   updateRunControls();
 }
 
@@ -1039,7 +1041,7 @@ function noAiForMode(mode) {
   return Boolean(MODES[mode] && MODES[mode].ai) && ['offline', 'no-models', 'not-set', 'unavailable'].includes(state.connection);
 }
 
-function estimateWorkload(plan, { counts = true } = {}) {
+function estimateWorkload(plan, { counts = true, where: showWhere = true } = {}) {
   const n = plan.tabs.length;
   const q = plan.trayCount;
   if (!n && !q) return '';
@@ -1071,13 +1073,13 @@ function estimateWorkload(plan, { counts = true } = {}) {
     where = b ? `local ${b < 10 ? Number(b.toFixed(1)) : Math.round(b)}B` : 'local model';
   }
   const seconds = inTokens / prefill + outTokens / gen + calls * overhead;
-  parts.push(`about ${formatSeconds(seconds).replace('~', '')} on ${where}`);
+  parts.push(`about ${formatSeconds(seconds).replace('~', '')}${showWhere ? ` on ${where}` : ''}`);
   return parts.join(' • ');
 }
 
 // The main button does the whole job in one press: it writes the note (unless
 // one for these tabs is already on screen, or no AI is set up), saves it in
-// Closed Sessions and closes the tabs. Under More options, the other kinds of
+// Closed tabs and closes the tabs. Under More options, the other kinds of
 // note and a button that writes the note without closing anything.
 function closePlan(plan) {
   const covered = plan.tabs.length > 0 && resultCovers(plan.tabs);
@@ -1106,17 +1108,18 @@ function updateRunControls() {
     : `${covered || writes ? 'SAVE NOTE' : 'SAVE LINKS'} & CLOSE ${plural(n, 'TAB')}`;
   els.closeTabsBtn.disabled = n === 0;
   els.closeTabsBtn.title = covered
-    ? 'Saves the note on screen in Closed Sessions, then closes the tabs.'
+    ? 'Saves the note on screen in Closed tabs, then closes the tabs.'
     : writes
-    ? 'Writes a note of the ticked tabs, saves it in Closed Sessions, then closes the tabs. Nothing is closed if the note fails.'
-    : 'Saves the titles, links and your quotes in Closed Sessions, then closes the tabs. You can reopen them any time.';
+    ? 'Writes a note of the ticked tabs, saves it in Closed tabs, then closes the tabs. Nothing is closed if the note fails.'
+    : 'Saves the titles, links and your quotes in Closed tabs, then closes the tabs. You can reopen them any time.';
 
   let line = '';
   if (n && covered) line = 'Saves the note on screen.';
-  else if (n && writes) line = `${MODES[plan.mode].label} note • ${estimateWorkload(plan, { counts: false })}`;
+  else if (n && writes) line = `${MODES[plan.mode].label} note • ${estimateWorkload(plan, { counts: false, where: false })}`;
   else if (n && noAiForMode(plan.mode)) line = 'No AI is set up, so the note lists the links and quotes. Settings has free AI options.';
   else if (n) line = `Links & Quotes • ${estimateWorkload(plan, { counts: false })}`;
   els.workload.textContent = line;
+  els.workload.title = n && writes ? estimateWorkload(plan) : '';
   els.workload.hidden = !line;
 
   // Under More options: write the note and keep the tabs open.
@@ -2734,7 +2737,7 @@ function renderOutput() {
   // a result or a closed session, or when the user presses GOT IT.
   if (!state.howItWorksDone && (md.trim() || state.sessions.length)) markHowItWorksDone();
   els.emptyState.hidden = state.howItWorksDone || Boolean(md.trim()) || Boolean(state.error) || Boolean(state.notice) || state.running;
-  els.output.classList.toggle('is-blank', els.emptyState.hidden && !md.trim() && !state.error && !state.notice && !state.running);
+  els.output.classList.toggle('is-blank', els.emptyState.hidden && (!md.trim() || state.running) && !state.error && !state.notice);
   els.errorWrap.hidden = !state.error;
   els.errorBox.textContent = state.error;
   els.errorAction.hidden = state.errorAction !== 'settings';
@@ -2897,7 +2900,9 @@ function showOllamaOfflineNotice() {
 }
 
 function renderNotes() {
-  els.notesPanel.hidden = state.notes.length === 0;
+  // Hidden while a run is going (the status line says how far it is); after
+  // it, folded under the note for anyone who wants the per-tab detail.
+  els.notesPanel.hidden = state.notes.length === 0 || state.running;
   els.notesCount.textContent = String(state.notes.length);
   els.notesList.textContent = '';
   for (const note of state.notes) {
@@ -3166,6 +3171,7 @@ async function runSieve() {
     if (state.result.refs) state.result.markdown = normalizeTagGroups(stripChatter(state.result.markdown));
     setRunning(false);
     setProgress(null);
+    renderNotes();
     renderOutput();
     persistResult().catch((err) => console.warn('[Sieve] Could not save result:', err));
   }
@@ -3680,7 +3686,7 @@ async function saveBriefAndClose(tabsArg) {
       }
     }
     const markdownBrief = buildExportMarkdown(saved);
-    // A closed tab group keeps its name in Closed Sessions. Other sets get a
+    // A closed tab group keeps its name in Closed tabs. Other sets get a
     // name from their tab titles when the drawer shows them (sessionName).
     const groupName = tabs.length > 1 ? sharedGroupTitle(tabs.map(tabUrl)) : '';
     const session = {
@@ -3700,7 +3706,7 @@ async function saveBriefAndClose(tabsArg) {
 
     let exportNote = '';
     const how = state.settings.closeExport;
-    if (how === 'copy') exportNote = (await copyBrief(markdownBrief)) ? ' Note copied.' : ' Copying failed, but the note is saved in Closed Sessions.';
+    if (how === 'copy') exportNote = (await copyBrief(markdownBrief)) ? ' Note copied.' : ' Copying failed, but the note is saved in Closed tabs.';
     else if (how === 'download') { downloadMarkdown(markdownBrief, exportFilename(saved)); exportNote = ' Note downloaded.'; }
     else if (how === 'obsidian' && state.settings.obsidian) { await sendToObsidian(markdownBrief, saved.meta?.title); exportNote = ' Sent to Obsidian.'; }
 
@@ -3718,8 +3724,8 @@ async function saveBriefAndClose(tabsArg) {
     state.resultClosed = generated !== 'other';
     state.notice = {
       lines: [generated === 'other'
-        ? `Closed ${plural(ids.length, 'tab')}. The note on screen was made from other tabs, so the links and quotes of these tabs are saved in Closed Sessions instead.${exportNote}`
-        : `Closed ${plural(ids.length, 'tab')}. The ${generated ? 'links and quotes are' : 'note is'} saved in Closed Sessions.${exportNote}`],
+        ? `Closed ${plural(ids.length, 'tab')}. The note on screen was made from other tabs, so the links and quotes of these tabs are saved in Closed tabs instead.${exportNote}`
+        : `Closed ${plural(ids.length, 'tab')}. The ${generated ? 'links and quotes are' : 'note is'} saved in Closed tabs.${exportNote}`],
       actionLabel: `REOPEN ${plural(ids.length, 'TAB')}`,
       action: 'undo-close'
     };
@@ -3804,12 +3810,16 @@ function renderArchive() {
     title.textContent = name;
     title.title = (s.tabs || []).map((t) => t.title || t.url).join('\n');
 
+    // The name opens the note and its tab list; Copy sits in there.
+    const open = state.openArchiveIds.has(s.id);
+    title.setAttribute('role', 'button');
+    title.tabIndex = 0;
+    title.setAttribute('aria-expanded', String(open));
+    title.dataset.archiveAction = 'view';
+    title.dataset.sessionId = String(s.id);
     const actions = document.createElement('div');
     actions.className = 'archive-actions';
-    const open = state.openArchiveIds.has(s.id);
     actions.append(
-      archiveButton(open ? 'HIDE NOTE' : 'VIEW NOTE', 'view', s.id),
-      archiveButton('COPY', 'copy', s.id),
       archiveButton(`RESTORE ${plural(s.tabs.length, 'TAB')}`, 'restore', s.id),
       archiveButton('DELETE', 'delete', s.id)
     );
@@ -3835,12 +3845,14 @@ function renderArchive() {
       const brief = document.createElement('div');
       brief.className = 'archive-brief md';
       brief.innerHTML = renderMarkdown(stripFrontmatter(s.markdownBrief));
-      detail.append(tabsList, brief);
+      const copy = archiveButton('COPY NOTE', 'copy', s.id);
+      copy.classList.add('archive-copy');
+      detail.append(copy, tabsList, brief);
       li.appendChild(detail);
     }
     list.appendChild(li);
   }
-  els.sessionsCount.textContent = String(state.sessions.length);
+  els.sessionsCount.textContent = state.sessions.length ? String(state.sessions.length) : '';
   els.archiveEmpty.hidden = state.sessions.length > 0;
 }
 
@@ -3877,6 +3889,8 @@ async function handleArchiveAction(action, id, btn) {
     if (state.openArchiveIds.has(id)) state.openArchiveIds.delete(id);
     else state.openArchiveIds.add(id);
     renderArchive();
+    const again = els.archiveList.querySelector(`.archive-title[data-session-id="${id}"]`);
+    if (again) again.focus({ preventScroll: true });
   } else if (action === 'copy') {
     const ok = await copyBrief(session.markdownBrief);
     flashButton(btn, ok ? 'COPIED \u2713' : 'COPY FAILED', ok);
@@ -4637,7 +4651,7 @@ function bindEvents() {
       state.lastClosed = null;
       if (session) {
         const opened = await restoreSession(session);
-        setStatus(`Reopened ${plural(opened, 'tab')}. The note stays in Closed Sessions.`, 'ok');
+        setStatus(`Reopened ${plural(opened, 'tab')}. The note stays in Closed tabs.`, 'ok');
       } else {
         setStatus('That session was deleted, so there is nothing to reopen.');
       }
@@ -4673,8 +4687,14 @@ function bindEvents() {
   els.closeTabsBtn.addEventListener('click', saveNoteAndClose);
 
   // Archive
+  els.archiveList.addEventListener('keydown', (e) => {
+    const t = e.target.closest('.archive-title[data-archive-action]');
+    if (!t || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault();
+    handleArchiveAction('view', Number(t.dataset.sessionId), t);
+  });
   els.archiveList.addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-archive-action]');
+    const btn = e.target.closest('[data-archive-action]');
     if (!btn) return;
     handleArchiveAction(btn.dataset.archiveAction, Number(btn.dataset.sessionId), btn);
   });

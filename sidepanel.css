@@ -97,7 +97,7 @@ kbd {
 
 /* Shared label style: section titles, counters, badges, buttons */
 .block-title, .counter, .drawer-title, .flag, .conn-pill, .tool,
-.btn, .link-btn, .empty-kicker, .group-title, .workload, .status-line, .block-link-go {
+.btn, .link-btn, .empty-kicker, .group-title, .workload, .status-line {
   font-family: var(--font-mono);
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -158,8 +158,11 @@ kbd {
   padding: 4px 0 4px 4px;
   cursor: pointer;
   font-size: 10.5px;
+  white-space: nowrap;
+  flex: none;
 }
 .tool:hover, .tool[aria-expanded="true"] { color: var(--ink-primary); }
+.tool-count:not(:empty) { margin-left: 5px; color: var(--ink-primary); }
 
 /* ---------- Buttons ---------- */
 .btn {
@@ -233,7 +236,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-signal)
   grid-template-columns: auto 14px minmax(0, 1fr) auto;
   align-items: center;
   gap: 9px;
-  padding: 6px 2px;
+  padding: 4px 2px;
   border-bottom: 1px solid var(--border-hairline);
   cursor: pointer;
 }
@@ -243,12 +246,13 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-signal)
 .favicon { width: 14px; height: 14px; display: grid; place-items: center; overflow: hidden; }
 .favicon img { width: 14px; height: 14px; display: block; }
 .favicon-letter { font: 600 9px/1 var(--font-mono); color: var(--ink-muted); text-transform: uppercase; }
-.tab-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.tab-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; line-height: 1.35; min-width: 0; }
+/* One line per tab: the title, then the site, faint, at the end. */
+.tab-text { min-width: 0; display: flex; align-items: baseline; gap: 8px; }
+.tab-title { flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; line-height: 1.35; min-width: 0; }
 /* Awake tabs read at full strength; asleep ones stay quiet until ticked. */
 .tab-row.is-asleep:not(.is-checked) .tab-title { color: var(--ink-muted); }
 .tab-row.is-awake .tab-title { color: var(--ink-primary); font-weight: 500; }
-.tab-domain { font: 400 10px/1.2 var(--font-mono); color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tab-domain { flex: 0 1 auto; max-width: 38%; font: 400 10px/1.2 var(--font-mono); color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Tab groups and other workspaces */
 .tab-group-row {
@@ -561,24 +565,6 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-signal)
 /* Long titles end in an ellipsis; the full address is in the link's tooltip. */
 .sources a { display: block; min-width: 0; color: var(--ink-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* ---------- 04 / Closed sessions link ---------- */
-.block-link {
-  appearance: none;
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  width: 100%;
-  background: none;
-  border: 0;
-  border-top: 1px solid var(--border-hairline);
-  padding: 8px 0 0;
-  color: var(--ink-primary);
-  cursor: pointer;
-  text-align: left;
-}
-.block-link-go { color: var(--ink-muted); font-size: 10px; }
-.block-link:hover .block-link-go { color: var(--accent-text); }
-
 /* ---------- Export bar ---------- */
 .export-bar {
   border-top: 1px solid var(--ink-primary);
@@ -656,6 +642,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-signal)
 .archive-kind { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .archive-date { flex: none; white-space: nowrap; }
 .archive-title { font-size: 13px; font-weight: 600; line-height: 1.35; margin: 3px 0 7px; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.archive-title[role="button"] { cursor: pointer; }
+.archive-title[role="button"]:hover { color: var(--accent-text); }
+.archive-title[role="button"]:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.archive-copy { margin-bottom: 8px; }
 .archive-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .archive-actions .link-btn { margin-left: 4px; }
 .archive-detail { margin-top: 9px; border-top: 1px dashed var(--border-hairline); padding-top: 9px; }

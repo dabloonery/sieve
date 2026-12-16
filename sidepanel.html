@@ -18,6 +18,7 @@
         <span class="conn-dot" aria-hidden="true"></span>
         <span id="connText">CHECKING</span>
       </button>
+      <button type="button" class="tool" id="openSessions" aria-controls="sessionsDrawer" aria-expanded="false" title="Tabs you saved and closed. Reopen them from here.">CLOSED<span class="tool-count" id="sessionsCount"></span></button>
       <button type="button" class="tool" id="openSettings" aria-controls="settingsDrawer" aria-expanded="false">SETTINGS</button>
     </header>
 
@@ -86,9 +87,9 @@
           <ol class="steps">
             <li><span class="mono">1</span> Tick the tabs you are done with.</li>
             <li><span class="mono">2</span> Press Save note &amp; close. Sieve writes a note of them, then closes them.</li>
-            <li><span class="mono">3</span> Reopen them any time from Closed Sessions.</li>
+            <li><span class="mono">3</span> Reopen them any time from Closed tabs, at the top.</li>
           </ol>
-          <p class="empty-foot">Every feature is free.</p>
+          <p class="empty-foot">To keep a line from a page, highlight it and press <kbd>Alt+S</kbd>, or right-click and choose Save quote to Sieve.</p>
         </div>
         <div class="notice" id="noticeBox" role="status" hidden>
           <p class="notice-text" id="noticeText"></p>
@@ -102,8 +103,8 @@
         <ol class="sources" id="sourcesList" aria-label="Sources" hidden></ol>
       </main>
 
-      <!-- saved quotes (optional extra input) -->
-      <section class="block" id="trayPanel" aria-labelledby="trayTitle">
+      <!-- saved quotes: shown once there is one -->
+      <section class="block" id="trayPanel" aria-labelledby="trayTitle" hidden>
         <div class="block-head">
           <span class="block-title" id="trayTitle">SAVED QUOTES</span>
           <span class="counter" id="trayCount">0 SAVED</span>
@@ -113,12 +114,6 @@
         <ul class="tray-list" id="trayList" aria-label="Saved quotes" hidden></ul>
       </section>
 
-      <!-- closed sessions -->
-      <button type="button" class="block-link" id="openSessions" aria-controls="sessionsDrawer" aria-expanded="false">
-        <span class="block-title">CLOSED SESSIONS</span>
-        <span class="counter" id="sessionsCount">0</span>
-        <span class="block-link-go">OPEN</span>
-      </button>
     </div>
 
     <footer class="export-bar" id="exportBar" aria-label="Copy or send the note" hidden>
@@ -138,7 +133,7 @@
     <div class="welcome-body">
       <span class="wordmark">SIEVE</span>
       <h1 class="welcome-title" id="welcomeTitle">Close tabs without fear.</h1>
-      <p class="welcome-lede">Sieve writes a short note of the tabs you've been keeping open, then closes them. You can bring any set back from Closed Sessions.</p>
+      <p class="welcome-lede">Sieve writes a short note of the tabs you've been keeping open, then closes them. You can bring any set back from Closed tabs.</p>
 
       <div class="block">
         <div class="block-head"><span class="block-title" id="startTitle">HOW DO YOU WANT TO START?</span></div>
@@ -255,7 +250,7 @@
             <option value="copy">Also copy it to the clipboard</option>
             <option value="download">Also download it as a Markdown (.md) file</option>
             <option value="obsidian">Also send it to Obsidian</option>
-            <option value="none">Only keep it in Closed Sessions</option>
+            <option value="none">Only keep it in Closed tabs</option>
           </select>
         </label>
         <label class="check"><input type="checkbox" id="showPinned"> <span>Show pinned tabs in the list</span></label>
@@ -322,9 +317,9 @@
   </aside>
 
   <!-- Closed sessions drawer -->
-  <aside class="drawer" id="sessionsDrawer" aria-label="Closed sessions" hidden>
+  <aside class="drawer" id="sessionsDrawer" aria-label="Closed tabs" hidden>
     <div class="drawer-head">
-      <span class="drawer-title">CLOSED SESSIONS</span>
+      <span class="drawer-title">CLOSED TABS</span>
       <button type="button" class="btn btn-ghost" data-close-drawer>CLOSE</button>
     </div>
     <div class="drawer-body drawer-body-flush">
