@@ -63,9 +63,8 @@ const seed = {
     { id: 2, text: "With a Viva Viagem card loaded with zapping credit it is €1.85.", title: trip[1].title, url: `http://${trip[1].host}${trip[1].path}`, timestamp: day("21T09:20:00") },
   ],
   closedSessions: [
-    { id: 3, date: day("21T20:41:00"), title: "Lisbon trip", mode: "dump", markdownBrief: "# Lisbon trip", tabs: trip.map((p) => ({ title: p.title, url: `http://${p.host}${p.path}` })) },
-    { id: 2, date: day("18T16:40:00"), title: "Heat pump running costs in cold climates + 2 more", mode: "claims", markdownBrief: "# Heat pumps", tabs: [1, 2, 3].map((n) => ({ title: `Heat pump source ${n}`, url: `http://energyagency.example/${n}` })) },
-    { id: 1, date: day("16T11:05:00"), title: "Graduate travel grant: call for applications + 2 more", mode: "actions", markdownBrief: "# Grant", tabs: [1, 2, 3].map((n) => ({ title: `Grant page ${n}`, url: `http://grants.example/${n}` })) },
+    { id: 2, date: day("18T16:40:00"), title: "Heat pump running costs in cold climates + 2 more", mode: "claims", markdownBrief: "# Heat pumps", tabs: ["Heat pumps in existing homes: field trial", "Cold-climate heat pump running costs", "Do heat pumps work below -15 °C?"].map((title, n) => ({ title, url: `http://energyagency.example/${n + 1}` })) },
+    { id: 1, date: day("16T11:05:00"), title: "Graduate travel grant: call for applications + 2 more", mode: "actions", markdownBrief: "# Grant", tabs: ["Graduate travel grant: call for applications", "Conference travel budget form", "Visa letter request"].map((title, n) => ({ title, url: `http://grants.example/${n + 1}` })) },
   ],
 };
 let panel = await open(`chrome-extension://${extId}/sidepanel.html`, PANEL);
@@ -105,36 +104,19 @@ const P = `
   };
 `;
 
-// 1. Closed Sessions, with the trip set just closed and one video tab left.
-await tab["videohub.example"].front();
-await tab["videohub.example"].shot("page-video");
-await panel.evaluate(`${P} $('#openSessions').click(); await sleep(500);`);
-await panel.shot("panel-sessions");
-await panel.evaluate(`${P} [...document.querySelectorAll('#sessionsDrawer button')].find((b) => b.textContent.trim() === 'CLOSE')?.click(); await sleep(400);`);
-
-// 2. Links & Quotes Only on the five trip tabs, with the two quotes saved from them. No AI.
-await tab["lisbon-guide.example"].front();
-await wait(800); // let the panel see the tab switch first: it clears an untouched selection
-await panel.evaluate(`${P} await tick(${JSON.stringify(trip.map((p) => p.title))}); await sleep(400); await tick(${JSON.stringify(trip.map((p) => p.title))});
-  await run('dump', 5);`);
-await panel.until(`return document.querySelector('#markdown')?.textContent.includes('Lisboa Card') && !document.querySelector('#runBtn').disabled`, 30000);
-await panel.evaluate(`document.querySelector('#output').scrollIntoView({ block: 'start' }); await new Promise((r) => setTimeout(r, 300));`);
-await tab["lisbon-guide.example"].shot("page-lisbon");
-await panel.shot("panel-note");
-
-// 3. Cross-Tab Comparison of the three research tabs, from local AI (the replayed qwen3:4b answer).
+// A. Compare on the three research tabs, from local AI (the replayed qwen3:4b answer), written with
+//    "write the note, keep the tabs" under More options so the tabs stay for the next steps.
 await panel.evaluate(`await chrome.storage.local.set({ sieveTray: [] }); await new Promise((r) => setTimeout(r, 300));`);
 await tab["jsmr.example"].front();
-
-await wait(800);
+await wait(800); // let the panel see the tab switch first: it clears an untouched selection
 await panel.evaluate(`${P} await tick(${JSON.stringify(research.map((p) => p.title))}); await sleep(400); await tick(${JSON.stringify(research.map((p) => p.title))});
   await run('synthesis', 3);`);
 await panel.until(`return document.querySelector('#markdown')?.textContent.includes('Where Sources Conflict') && !document.querySelector('#runBtn').disabled`, 60000);
-await panel.evaluate(`document.querySelector('#notesPanel').open = false; document.querySelector('#notesPanel').scrollIntoView({ block: 'start' }); await new Promise((r) => setTimeout(r, 300));`);
+await panel.evaluate(`const n = document.querySelector('#notesPanel'); if (n) n.open = false; document.querySelector('#output').scrollIntoView({ block: 'start' }); await new Promise((r) => setTimeout(r, 300));`);
 await tab["jsmr.example"].shot("page-journal");
 await panel.shot("panel-compare");
 
-// 5. The same brief as the clean page the PDF button opens, with the light theme.
+// B. The same note as the clean page the PDF button opens, with the light theme, and the export row.
 await panel.evaluate(`const s = (await chrome.storage.local.get('settings')).settings; await chrome.storage.local.set({ settings: { ...s, theme: 'light' } }); await new Promise((r) => setTimeout(r, 500));`);
 await panel.media("light");
 const before = new Set((await c.send("Target.getTargets")).targetInfos.map((t: any) => t.targetId));
@@ -151,13 +133,13 @@ if (!printTarget) throw new Error("the PDF page didn't open");
   console.log("raw/page-print.png");
   await c.send("Target.closeTarget", { targetId: printTarget.targetId });
 }
+await panel.evaluate(`const s = (await chrome.storage.local.get('settings')).settings; await chrome.storage.local.set({ settings: { ...s, theme: 'dark' } });`);
+await panel.media("dark");
 await panel.evaluate(`document.querySelector('#exportBar').scrollIntoView({ block: 'end' }); await new Promise((r) => setTimeout(r, 300));`);
 await panel.shot("panel-export");
 
-// 4. A highlighted line on a page, kept as a quote (the Alt+S result is stored the way background.js stores it).
+// C. A highlighted line on a page, kept as a quote (the Alt+S result is stored the way background.js stores it).
 const report = pages[9];
-await panel.evaluate(`const s = (await chrome.storage.local.get('settings')).settings; await chrome.storage.local.set({ settings: { ...s, theme: 'dark' } });`);
-await panel.media("dark");
 const quote = await tab[report.host].evaluate(`
   const p = [...document.querySelectorAll('main p')].find((x) => /%|per cent|percent/.test(x.textContent)) || document.querySelectorAll('main p')[1];
   p.scrollIntoView({ block: 'center' });
@@ -169,10 +151,32 @@ await panel.evaluate(`
   await chrome.storage.local.set({ sieveTray: [
     { id: 11, text: ${JSON.stringify("Free walking tours leave from Largo do Chafariz de Dentro at 10:00 and 15:00.")}, title: ${JSON.stringify(trip[0].title)}, url: 'http://${trip[0].host}${trip[0].path}', timestamp: '${day("21T09:12:00")}' },
     { id: 12, text: ${JSON.stringify(quote)}, title: ${JSON.stringify(report.title)}, url: 'http://${report.host}${report.path}', timestamp: new Date().toISOString() } ] });
-  await new Promise((r) => setTimeout(r, 500));
-  document.querySelector('#trayPanel').open = true;
-  document.querySelector('#trayPanel').scrollIntoView({ block: 'start' }); await new Promise((r) => setTimeout(r, 300));`);
+  await new Promise((r) => setTimeout(r, 800));
+  const t = document.querySelector('#trayPanel'); t.hidden = false; t.scrollIntoView({ block: 'start' }); await new Promise((r) => setTimeout(r, 300));`);
+await panel.until(`return document.querySelector('#toast').hidden`, 15000); // let the "quotes saved" toast go
 await panel.shot("panel-quotes");
+
+// D. The five trip tabs ticked, ready for the one button (Links & Quotes Only, no AI), with the two quotes saved
+//    from them. Then the button: the note is written, saved in Closed tabs, and the tabs close.
+// Start from an empty note, as someone would on a new set of tabs.
+await panel.evaluate(`await chrome.storage.local.remove('lastResult'); await chrome.storage.local.set({ sieveTray: ${JSON.stringify(seed.sieveTray)} }); location.reload();`).catch(() => {});
+await wait(1500);
+await panel.until(`return document.querySelectorAll('#tabList input[type=checkbox]').length >= 8`);
+await panel.media("dark");
+await tab["lisbon-guide.example"].front();
+await wait(800);
+await panel.evaluate(`${P} document.querySelector('input[name=outputMode][value=dump]').click(); await sleep(300);
+  await tick(${JSON.stringify(trip.map((p) => p.title))}); await sleep(400); await tick(${JSON.stringify(trip.map((p) => p.title))});
+  document.querySelector('#scroll')?.scrollTo(0, 0); await sleep(300);`);
+await tab["lisbon-guide.example"].shot("page-lisbon");
+await panel.shot("panel-ready");
+await panel.evaluate(`document.querySelector('#closeTabsBtn').click();`);
+await panel.until(`return document.querySelector('#markdown')?.textContent.includes('Lisboa Card') && /Closed 5 tabs/.test(document.querySelector('#noticeText')?.textContent || '')`, 30000);
+await wait(2500); // let the button's "saved & closed" flash pass
+await panel.evaluate(`document.querySelector('#output').scrollIntoView({ block: 'start' }); await new Promise((r) => setTimeout(r, 300));`);
+await panel.shot("panel-note");
+await panel.evaluate(`${P} $('#openSessions').click(); await sleep(600);`);
+await panel.shot("panel-sessions");
 
 await Deno.writeTextFile(`${OUT}/tabs.json`, JSON.stringify(pages.map((p) => ({ host: p.host, path: p.path, title: p.title, color: p.color, site: p.site })), null, 1));
 c.close();

@@ -4,7 +4,7 @@ Turn open tabs into notes.
 
 Sieve is a Chrome extension that lives in the side panel. Tick the tabs you are done with and Sieve writes a short Markdown note of them. Then it closes the tabs and keeps the set under Closed tabs, so you can reopen all of them later in one click.
 
-![Sieve's side panel with a note of five trip tabs: each link, a highlighted line, and a button to save the note and close the tabs.](store/1-save-as-a-note.png)
+![Sieve's side panel with five trip tabs ticked and one button to save their links and close them.](store/1-tick-and-close.png)
 
 - **Works with any OpenAI-compatible server, including llama.cpp.** Sieve can compare what the pages say, list dates and to-dos, or pull claims into a table. Point it at llama.cpp's `llama-server`, LM Studio, vLLM or anything else that serves `/v1/chat/completions`, or use Ollama or the model built into Chrome. Hosted services such as OpenRouter work too, with your own key.
 - **No AI needed.** Links & Quotes Only saves the titles, links and any lines you highlighted.
@@ -18,7 +18,7 @@ Sieve is free. It has no account, no server and no analytics.
 
 More at [dabloonery.com/sieve](https://dabloonery.com/sieve).
 
-![The comparison Sieve wrote of three research tabs with a local model.](store/3-compare-with-ai.png)
+![The comparison Sieve wrote of three research tabs with a local model.](store/4-compare-with-ai.png)
 
 The pages in these screenshots are made up.
 
