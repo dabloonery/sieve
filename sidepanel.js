@@ -26,7 +26,8 @@ const DEFAULT_SETTINGS = {
   outputMode: 'synthesis',
   paperLookup: false, // opt-in: sends paper IDs (never pages) to Semantic Scholar / OpenAlex
   zotero: false,      // shows the Zotero button
-  archive: false      // shows the ARCHIVE button (sends page addresses to archive.org)
+  archive: false,     // shows the ARCHIVE button (sends page addresses to archive.org)
+  noAi: false         // picked "No AI for now" at the start and hasn't picked an AI since
 };
 
 const LIMITS = {
@@ -87,7 +88,7 @@ function dedupeLines(md) {
 
 // Every format works on any number of tabs. Links & Quotes Only needs no AI.
 const MODES = {
-  synthesis: { label: 'Cross-Tab Comparison', ai: true },
+  synthesis: { label: 'Compare', ai: true },
   actions: { label: 'Action & Deadline Checklist', ai: true },
   claims: { label: 'Claims & Citations Table', ai: true },
   dump: { label: 'Links & Quotes Only', ai: false }
@@ -120,6 +121,9 @@ const state = {
   tabs: [],
   checked: new Set(),
   userTouchedSelection: false,
+  lastTickedId: null, // the last tab row clicked, for shift-click ranges
+  resultClosed: false, // the note on screen belongs to tabs that are now closed
+  closeAfterRun: false, // the running note was started by SAVE NOTE & CLOSE
   tray: [],
   sessions: [],
   running: false,
@@ -131,7 +135,6 @@ const state = {
   runStep: 0,
   runTotal: 0,
   notes: [],
-  renderQueued: false,
   openArchiveIds: new Set(),
   otherWsCount: 0,
   currentWs: '',
@@ -274,7 +277,8 @@ function flashButton(btn, text, ok = true, ms = 1500) {
     if (btn.dataset.originalHtml) btn.innerHTML = btn.dataset.originalHtml;
     delete btn.dataset.originalHtml;
     btn.classList.remove('is-confirmed');
-    if (btn === els.closeTabsBtn) updateTabCounts();
+    // Restoring the button's HTML made a new label element.
+    if (btn === els.closeTabsBtn) { els.closeTabsLabel = $('closeTabsLabel'); updateTabCounts(); }
   }, ms);
   btn.dataset.flashTimer = String(timer);
 }
@@ -296,8 +300,9 @@ function tabUrl(tab) {
    ========================================================================= */
 
 async function loadState() {
-  const data = await chrome.storage.local.get(['settings', 'lastResult', 'sieveTray', 'closedSessions', 'customInstructions', 'customPrompts', 'multiTabTipShown', 'howItWorksDone', 'tabListFolded']);
+  const data = await chrome.storage.local.get(['settings', 'lastResult', 'sieveTray', 'closedSessions', 'customInstructions', 'customPrompts', 'multiTabTipShown', 'howItWorksDone', 'tabListFolded', 'moreOptionsOpen']);
   state.listFolded = data.tabListFolded === true;
+  state.moreOpen = data.moreOptionsOpen === true;
   state.howItWorksDone = data.howItWorksDone === true;
   state.settings = { ...DEFAULT_SETTINGS, ...(data.settings || {}) };
   // Builds before 1.0.0 always showed the Obsidian button. Keep it for anyone
@@ -404,7 +409,7 @@ function providerLabel() {
 
 // Calm connection pill: OLLAMA // READY, CHROME AI // READY, LOCAL OFFLINE ...
 function renderConnection() {
-  // The Distill button depends on whether any AI is reachable.
+  // The main button depends on whether any AI is reachable.
   queueMicrotask(() => updateRunControls());
   const s = state.settings;
   const c = state.connection;
@@ -427,6 +432,10 @@ function renderConnection() {
   }
   if (s.outputMode === 'dump' && kind !== 'ok' && c !== 'checking') {
     text = 'NO AI NEEDED';
+    kind = '';
+  } else if (s.noAi && kind !== 'ok' && c !== 'checking') {
+    // Someone who chose "No AI for now" never set up Ollama: don't name it.
+    text = 'NO AI SET UP';
     kind = '';
   }
   els.connPill.className = `conn-pill ${kind}`;
@@ -871,7 +880,6 @@ function updateTabCounts() {
   els.selectAll.textContent = all ? (q ? 'CLEAR SHOWN' : 'CLEAR') : (q ? 'SELECT SHOWN' : 'SELECT ALL');
   els.selectAll.dataset.mode = all ? 'clear' : 'all';
   els.selectAll.hidden = total < 2;
-  updateCloseButton();
   els.tabList.querySelectorAll('.tab-row').forEach((row) => {
     const on = state.checked.has(Number(row.dataset.tabId));
     row.classList.toggle('is-checked', on);
@@ -892,6 +900,35 @@ function updateTabCounts() {
   });
   renderTabsSummary();
   updateRunControls();
+}
+
+// Tab ids of the rows on screen from one row to another, both included, in
+// list order. Rows inside folded groups are not on screen, so they are skipped.
+function visibleRangeIds(fromId, toId) {
+  const ids = [...els.tabList.querySelectorAll('.tab-row')]
+    .filter((row) => row.offsetParent !== null)
+    .map((row) => Number(row.dataset.tabId));
+  const a = ids.indexOf(fromId);
+  const b = ids.indexOf(toId);
+  if (a < 0 || b < 0) return [toId];
+  return ids.slice(Math.min(a, b), Math.max(a, b) + 1);
+}
+
+// After Save & close, the note on screen belongs to tabs that are gone (it is
+// kept in Closed tabs). The next tick or SHOW ALL TABS starts a new job,
+// so the old note and its "Closed N tabs" notice leave the screen.
+function clearClosedResult() {
+  if (!state.resultClosed || state.running) return;
+  state.resultClosed = false;
+  state.result = { markdown: '', meta: null };
+  state.notes = [];
+  state.error = '';
+  state.errorAction = null;
+  if (state.notice && state.notice.action === 'undo-close') state.notice = null;
+  renderNotes();
+  renderOutput();
+  setStatus('Ready');
+  chrome.storage.local.remove('lastResult').catch(() => {});
 }
 
 /* =========================================================================
@@ -941,6 +978,8 @@ function renderTray({ freshIds = [] } = {}) {
   els.trayEmpty.hidden = count > 0;
   els.trayList.hidden = count === 0;
   els.clearTray.hidden = count === 0;
+  // The section shows only once there is a quote; How it works tells how.
+  els.trayPanel.hidden = count === 0;
   updateRunControls();
 }
 
@@ -962,15 +1001,18 @@ function planRun() {
   return { mode, tabs, trayCount, multi };
 }
 
+// While a note is being written, the main button shows how far along it is
+// and stops the run when pressed.
 function renderRunButton() {
   const total = Math.max(1, state.runTotal);
   const step = Math.min(total, Math.max(1, state.runStep));
-  els.runBtn.textContent = `DISTILLING (${step}/${total})... [ESC TO STOP]`;
-  els.runBtn.title = 'Click or press Esc to stop';
+  const where = total > 1 ? (step < total ? `TAB ${step} OF ${total - 1}` : 'LAST STEP') : '';
+  els.closeTabsLabel.textContent = `WRITING THE NOTE${where ? ` (${where})` : ''}... ESC TO STOP`;
+  els.closeTabsBtn.title = 'Press, or press Esc, to stop. Nothing is closed until the note is done.';
 }
 
 const FORMAT_DESC = {
-  synthesis: 'Where the tabs agree, where they conflict, and the key facts. With one tab you get a brief of that page.',
+  synthesis: 'Where the tabs agree, where they conflict, and the key facts. With one tab you get a summary of that page.',
   actions: 'Only concrete tasks (- [ ]), requirements and due dates.',
   claims: 'Facts and numbers in a table, each with its source link.',
   dump: 'Titles, links, page details and your quotes. No AI involved.'
@@ -999,14 +1041,14 @@ function noAiForMode(mode) {
   return Boolean(MODES[mode] && MODES[mode].ai) && ['offline', 'no-models', 'not-set', 'unavailable'].includes(state.connection);
 }
 
-function estimateWorkload(plan) {
+function estimateWorkload(plan, { counts = true, where: showWhere = true } = {}) {
   const n = plan.tabs.length;
   const q = plan.trayCount;
+  if (!n && !q) return '';
   const parts = [];
-  if (n) parts.push(plural(n, 'tab'));
+  if (counts && n) parts.push(plural(n, 'tab'));
   if (q) parts.push(plural(q, 'quote'));
-  if (!parts.length) return '';
-  if (!MODES[plan.mode].ai) return `${parts.join(' • ')} • instant, no AI`;
+  if (!MODES[plan.mode].ai) return [...parts, 'instant, no AI'].join(' • ');
   const calls = n > 1 ? n + 1 : 1;
   const inTokens = n > 1
     ? n * (LIMITS.mapTabChars / 4 + 120) + n * 200 + q * 60 + 500
@@ -1031,44 +1073,73 @@ function estimateWorkload(plan) {
     where = b ? `local ${b < 10 ? Number(b.toFixed(1)) : Math.round(b)}B` : 'local model';
   }
   const seconds = inTokens / prefill + outTokens / gen + calls * overhead;
-  parts.push(`about ${formatSeconds(seconds).replace('~', '')} on ${where}`);
+  parts.push(`about ${formatSeconds(seconds).replace('~', '')}${showWhere ? ` on ${where}` : ''}`);
   return parts.join(' • ');
+}
+
+// The main button does the whole job in one press: it writes the note (unless
+// one for these tabs is already on screen, or no AI is set up), saves it in
+// Closed tabs and closes the tabs. Under More options, the other kinds of
+// note and a button that writes the note without closing anything.
+function closePlan(plan) {
+  const covered = plan.tabs.length > 0 && resultCovers(plan.tabs);
+  const writes = !covered && Boolean(MODES[plan.mode].ai) && !noAiForMode(plan.mode);
+  return { covered, writes };
 }
 
 function updateRunControls() {
   if (!els.runBtn) return;
   const plan = planRun();
-  els.closeTabsBtn.disabled = state.running || plan.tabs.length === 0;
-  els.formatDesc.textContent = FORMAT_DESC[plan.mode];
-  if (state.running) {
-    els.runBtn.disabled = false;
-    els.runBtn.classList.add('is-running');
-    renderRunButton();
-    return;
-  }
-  els.runBtn.classList.remove('is-running');
-  els.runBtn.title = 'Shortcut: Ctrl+Enter (Cmd+Enter on Mac)';
   const n = plan.tabs.length;
   const q = plan.trayCount;
-  // An AI format with no AI set up: say so before the click, not after.
+  els.formatDesc.textContent = FORMAT_DESC[plan.mode];
+  if (state.running) {
+    els.closeTabsBtn.disabled = false;
+    els.closeTabsBtn.classList.add('is-running');
+    renderRunButton();
+    els.runBtn.disabled = true;
+    els.workload.hidden = true;
+    return;
+  }
+  els.closeTabsBtn.classList.remove('is-running');
+  const { covered, writes } = closePlan(plan);
+  els.closeTabsLabel.textContent = !n
+    ? 'TICK A TAB TO START'
+    : `${covered || writes ? 'SAVE NOTE' : 'SAVE LINKS'} & CLOSE ${plural(n, 'TAB')}`;
+  els.closeTabsBtn.disabled = n === 0;
+  els.closeTabsBtn.title = covered
+    ? 'Saves the note on screen in Closed tabs, then closes the tabs.'
+    : writes
+    ? 'Writes a note of the ticked tabs, saves it in Closed tabs, then closes the tabs. Nothing is closed if the note fails.'
+    : 'Saves the titles, links and your quotes in Closed tabs, then closes the tabs. You can reopen them any time.';
+
+  let line = '';
+  if (n && covered) line = 'Saves the note on screen.';
+  else if (n && writes) line = `${MODES[plan.mode].label} note • ${estimateWorkload(plan, { counts: false, where: false })}`;
+  else if (n && noAiForMode(plan.mode)) line = 'No AI is set up, so the note lists the links and quotes. Settings has free AI options.';
+  else if (n) line = `Links & Quotes • ${estimateWorkload(plan, { counts: false })}`;
+  els.workload.textContent = line;
+  els.workload.title = n && writes ? estimateWorkload(plan) : '';
+  els.workload.hidden = !line;
+
+  // Under More options: write the note and keep the tabs open.
   if (noAiForMode(plan.mode) && (n > 0 || q > 0)) {
     els.runBtn.textContent = 'SET UP AI FIRST';
     els.runBtn.disabled = false;
     els.runBtn.title = 'Opens Settings, where you can pick an AI.';
-    els.workload.textContent = 'This format needs AI, and none is set up yet. Settings shows the free options. Links & Quotes Only works without AI.';
-    els.workload.hidden = false;
-    return;
+  } else {
+    els.runBtn.textContent = n > 0 || !q ? 'WRITE THE NOTE, KEEP THE TABS' : `WRITE A NOTE OF ${plural(q, 'QUOTE')}`;
+    els.runBtn.disabled = n === 0 && q === 0;
+    els.runBtn.title = 'Shortcut: Ctrl+Enter (Cmd+Enter on Mac)';
   }
-  let label;
-  if (n > 0) label = `DISTILL ${plural(n, 'TAB')}`;
-  else if (q > 0) label = `DISTILL ${plural(q, 'QUOTE')}`;
-  else label = 'TICK A TAB TO START';
-  els.runBtn.textContent = label;
-  els.runBtn.disabled = n === 0 && q === 0;
+}
 
-  const workload = estimateWorkload(plan);
-  els.workload.textContent = workload;
-  els.workload.hidden = !workload;
+function setMoreOpen(open, { save = true } = {}) {
+  state.moreOpen = open;
+  els.morePanel.hidden = !open;
+  els.moreToggle.setAttribute('aria-expanded', String(open));
+  els.moreMark.textContent = open ? '-' : '+';
+  if (save) chrome.storage.local.set({ moreOptionsOpen: open }).catch(() => {});
 }
 
 function setRunning(running, controller = null) {
@@ -1076,7 +1147,6 @@ function setRunning(running, controller = null) {
   state.controller = running ? controller : null;
   if (!running) { state.runStep = 0; state.runTotal = 0; }
   els.output.setAttribute('aria-busy', running ? 'true' : 'false');
-  els.markdown.classList.toggle('streaming', running);
   document.querySelectorAll('input[name="outputMode"]').forEach((r) => { r.disabled = running; });
   updateRunControls();
   updateExportButtons();
@@ -2656,15 +2726,6 @@ function resultMeta(mode, tabsInfo, tray) {
   };
 }
 
-function scheduleRender() {
-  if (state.renderQueued) return;
-  state.renderQueued = true;
-  requestAnimationFrame(() => {
-    state.renderQueued = false;
-    renderOutput();
-  });
-}
-
 function markHowItWorksDone() {
   state.howItWorksDone = true;
   storageSet({ howItWorksDone: true }).catch(() => {});
@@ -2672,18 +2733,17 @@ function markHowItWorksDone() {
 
 function renderOutput() {
   const md = state.result.markdown;
-  const nearBottom = els.scroll.scrollHeight - els.scroll.scrollTop - els.scroll.clientHeight < 80;
   // "How it works" is for a first visit only: it goes away once there has been
   // a result or a closed session, or when the user presses GOT IT.
   if (!state.howItWorksDone && (md.trim() || state.sessions.length)) markHowItWorksDone();
   els.emptyState.hidden = state.howItWorksDone || Boolean(md.trim()) || Boolean(state.error) || Boolean(state.notice) || state.running;
-  els.output.classList.toggle('is-blank', els.emptyState.hidden && !md.trim() && !state.error && !state.notice && !state.running);
+  els.output.classList.toggle('is-blank', els.emptyState.hidden && (!md.trim() || state.running) && !state.error && !state.notice);
   els.errorWrap.hidden = !state.error;
   els.errorBox.textContent = state.error;
   els.errorAction.hidden = state.errorAction !== 'settings';
   renderNotice();
-  renderResultBody(md, state.result.refs);
-  if (state.running && nearBottom) els.scroll.scrollTop = els.scroll.scrollHeight;
+  // A note shows only once it is finished (see runSieve).
+  renderResultBody(state.running ? '' : md, state.result.refs);
   updateExportButtons();
 }
 
@@ -2840,7 +2900,9 @@ function showOllamaOfflineNotice() {
 }
 
 function renderNotes() {
-  els.notesPanel.hidden = state.notes.length === 0;
+  // Hidden while a run is going (the status line says how far it is); after
+  // it, folded under the note for anyone who wants the per-tab detail.
+  els.notesPanel.hidden = state.notes.length === 0 || state.running;
   els.notesCount.textContent = String(state.notes.length);
   els.notesList.textContent = '';
   for (const note of state.notes) {
@@ -2871,6 +2933,7 @@ function renderNotes() {
 
 async function runSieve() {
   if (state.running) return;
+  state.lastRunOk = false;
   const plan = planRun();
   const { mode, tabs } = plan;
   const tray = state.tray.slice();
@@ -2897,7 +2960,7 @@ async function runSieve() {
   state.runShortened = false;
   state.asleepAtRun = new Set(state.tabs.filter((t) => t.discarded).map((t) => t.id));
   renderTabs();
-  // A long list folds to a summary so the brief is in view. One click reopens it.
+  // A long list folds to a summary so the note is in view. One click reopens it.
   if (state.tabs.length > 8 && !state.listFolded) setListFolded(true, { save: false });
   state.error = '';
   state.errorAction = null;
@@ -2932,6 +2995,7 @@ async function runSieve() {
       }
       const skipped = dump.noAccess + dump.asleep;
       setStatus(`Done: ${plural(tabs.length, 'tab')}${tray.length ? ` and ${plural(tray.length, 'quote')}` : ''}.${skipped ? ` Page details skipped for ${skipped}.` : ''}${paperStatusNote(dump.look)}`, 'ok');
+      state.lastRunOk = true;
       return;
     }
 
@@ -2968,12 +3032,14 @@ async function runSieve() {
       }
       job = buildSingleJob(mode, page, tray);
       state.result.meta = resultMeta(mode, page ? [{ title: page.title || tabs[0].title, url: page.url }] : [], tray);
-      setStatus(`Writing your ${MODES[mode].label.toLowerCase()}...`, 'busy');
+      setStatus('Writing the note...', 'busy');
     } else {
       // Pass 1 (map): one small, focused call per tab, strictly sequential.
       state.notes = tabs.map((t, i) => ({ index: i + 1, tabId: t.id, title: t.title || tabUrl(t), url: tabUrl(t), text: '', status: 'pending' }));
       renderNotes();
-      els.notesPanel.open = true;
+      // The notes stay folded while they come in; the status line says how
+      // far along the run is, and anyone curious can open them.
+      els.notesPanel.open = false;
       const total = tabs.length;
       let i = 0;
       for (const tab of tabs) {
@@ -2982,7 +3048,7 @@ async function runSieve() {
         i += 1;
         note.status = 'working';
         renderNotes();
-        setStatus(`Distilling tab ${i} of ${total}: ${truncate(note.title, 40)}...`, 'busy');
+        setStatus(`Reading tab ${i} of ${total}: ${truncate(note.title, 40)}...`, 'busy');
         setRunStep(i, total + 1);
         setProgress((i - 1) / (total + 1));
         let page;
@@ -3031,10 +3097,7 @@ async function runSieve() {
       // Pass 2 (reduce): stream the final synthesis.
       job = buildReduceJob(mode, state.notes, tray);
       state.result.meta = resultMeta(mode, usable.map((n) => ({ title: n.title, url: n.url })), tray);
-      setStatus(`Combining notes from ${plural(usable.length, 'tab')}...`, 'busy');
-      // Fold the per-tab notes so the final result streams in view.
-      els.notesPanel.open = false;
-      els.statusBlock.scrollIntoView({ block: 'start' });
+      setStatus(`Writing the note from ${plural(usable.length, 'tab')}...`, 'busy');
     }
 
     state.result.refs = job.refs || null;
@@ -3042,13 +3105,22 @@ async function runSieve() {
     const paperJob = state.settings.paperLookup && paperSeeds.length
       ? lookupPapers(paperSeeds, signal).catch(() => null)
       : null;
+    // The note is not shown while the model writes it, a few words at a
+    // time: the status line counts the words, and the whole note appears at
+    // once when it is done.
+    const writingLabel = state.notes.length ? `Writing the note from ${plural(state.notes.filter((n) => n.status === 'done').length, 'tab')}` : 'Writing the note';
+    let lastCount = 0;
     const streamed = await streamCompletion(job, (delta) => {
       state.result.markdown += delta;
-      scheduleRender();
+      const words = wordCount(state.result.markdown);
+      if (words - lastCount >= 10) {
+        lastCount = words;
+        setStatus(`${writingLabel}: ${words} words so far...`, 'busy');
+      }
     }, signal, () => {
       state.result.markdown = '';
+      lastCount = 0;
       setStatus('The model started repeating itself. Trying once more...', 'busy');
-      scheduleRender();
     });
     // A model that ran on was stopped mid-line: drop the unfinished line.
     if (streamed && streamed.capped) state.result.markdown = state.result.markdown.replace(/\n[^\n]*$/, '');
@@ -3071,17 +3143,18 @@ async function runSieve() {
         ? ' The model kept repeating itself, so Sieve stopped it early. A larger model in Settings may do better.'
         : ' The answer ran very long, so Sieve stopped it early.') + doneNote;
     }
-    if (tabs.length === 1 && !state.tipShown) {
+    if (tabs.length === 1 && !state.tipShown && !state.closeAfterRun) {
       state.tipShown = true;
       storageSet({ multiTabTipShown: true }).catch(() => {});
-      state.notice = { lines: ['Tip: tick more tabs to compare them in one brief.'] };
+      state.notice = { lines: ['Tip: tick more tabs to compare them in one note.'] };
     }
     setStatus(`Done. ${wordCount(state.result.markdown)} words.${doneNote}`, 'ok');
+    state.lastRunOk = true;
     if (state.settings.provider !== 'builtin' && state.connection !== 'ready') { state.connection = 'ready'; renderConnection(); }
   } catch (err) {
     setProgress(null);
     if (isAbortError(err)) {
-      setStatus(state.result.markdown.trim() ? 'Stopped. What was written so far is kept.' : 'Stopped.', '');
+      setStatus(state.result.markdown.trim() ? `Stopped. What was written so far is kept${state.closeAfterRun ? ', and no tabs were closed' : ''}.` : `Stopped.${state.closeAfterRun ? ' No tabs were closed.' : ''}`, '');
     } else if (err && err.code === 'OLLAMA_OFFLINE') {
       showOllamaOfflineNotice();
       setStatus('Ollama is not running.', 'error');
@@ -3098,6 +3171,7 @@ async function runSieve() {
     if (state.result.refs) state.result.markdown = normalizeTagGroups(stripChatter(state.result.markdown));
     setRunning(false);
     setProgress(null);
+    renderNotes();
     renderOutput();
     persistResult().catch((err) => console.warn('[Sieve] Could not save result:', err));
   }
@@ -3145,8 +3219,8 @@ async function buildCleanDump(tabs, tray, signal) {
   if (!lines.length) lines.push('Nothing selected.');
   const meta = resultMeta('dump', metas.map((m) => ({ title: m.title, url: m.url })), tray);
   if (metas.length !== 1 && !sharedGroupTitle(metas.map((m) => m.url))) {
-    meta.title = `Research Session ${date}`;
-    meta.slug = `research-session-${date}`;
+    meta.title = `Tabs saved ${date}`;
+    meta.slug = `tabs-${date}`;
   }
   return {
     markdown: lines.join('\n').trim() + '\n',
@@ -3257,7 +3331,7 @@ async function copyBrief(fullMd) {
 // "Save as PDF" is one of the choices. The page title becomes the file name.
 function saveBriefPdf(fullMd, filename) {
   const { title } = splitBrief(fullMd);
-  const name = String(filename || title || 'Sieve brief').replace(/\.md$/i, '');
+  const name = String(filename || title || 'Sieve note').replace(/\.md$/i, '');
   const doc = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escapeHtml(name)}</title><style>
     @page { margin: 18mm 16mm; }
     body { font: 11pt/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #181715; max-width: 720px; margin: 24px auto; padding: 0 16px; }
@@ -3539,24 +3613,9 @@ async function sendNoteToZotero() {
   }
 }
 
+// Copy, PDF, .md and the rest show only under a finished note.
 function updateExportButtons() {
-  const has = Boolean(state.result.markdown.trim()) && !state.running;
-  els.exportBar.hidden = false;
-  els.exportRow.hidden = !has;
-  updateCloseButton();
-}
-
-function updateCloseButton() {
-  const tabs = checkedTabs();
-  const n = tabs.length;
-  const withBrief = n > 0 && resultCovers(tabs);
-  els.closeTabsLabel.textContent = !n
-    ? 'SAVE & CLOSE TABS'
-    : `${withBrief ? 'SAVE BRIEF' : 'SAVE LINKS'} & CLOSE ${plural(n, 'TAB')}`;
-  els.closeTabsBtn.classList.toggle('is-quiet', !withBrief);
-  els.closeTabsBtn.title = withBrief
-    ? 'Saves the brief in Closed Sessions, then closes the tabs.'
-    : 'Saves the titles, links and your quotes in Closed Sessions, then closes the tabs. You can reopen them any time.';
+  els.exportBar.hidden = !state.result.markdown.trim() || state.running;
 }
 
 /* =========================================================================
@@ -3569,9 +3628,38 @@ function resultCovers(tabs) {
   return tabs.every((t) => urls.includes(tabUrl(t)));
 }
 
-async function saveBriefAndClose() {
+// The main button. When the ticked tabs have no note yet and AI is set up, it
+// writes one first, then saves and closes. If the note fails or is stopped,
+// no tab is closed.
+async function saveNoteAndClose() {
+  if (state.running) { stopRun(); return; }
+  const plan = planRun();
+  const tabs = plan.tabs;
+  if (!tabs.length) {
+    setStatus('Tick the tabs you want to close first.');
+    return;
+  }
+  if (closePlan(plan).writes) {
+    state.closeAfterRun = true;
+    try {
+      await runSieve();
+    } finally {
+      state.closeAfterRun = false;
+    }
+    if (!state.lastRunOk || !resultCovers(tabs)) { updateRunControls(); return; }
+    // Close the tabs the note was written from, not whatever is ticked now.
+    const ids = new Set(tabs.map((t) => t.id));
+    const live = state.tabs.filter((t) => ids.has(t.id));
+    if (!live.length) { updateRunControls(); return; }
+    await saveBriefAndClose(live);
+    return;
+  }
+  await saveBriefAndClose(tabs);
+}
+
+async function saveBriefAndClose(tabsArg) {
   if (state.running) return;
-  const tabs = checkedTabs();
+  const tabs = tabsArg || checkedTabs();
   if (!tabs.length) {
     setStatus('Tick the tabs you want to close first.');
     return;
@@ -3585,7 +3673,7 @@ async function saveBriefAndClose() {
     let generated = '';
     if (!resultCovers(tabs)) {
       const hadBrief = Boolean(state.result.markdown.trim());
-      setStatus(hadBrief ? 'The brief on screen is for other tabs. Saving links and quotes for these instead...' : 'No brief yet. Saving the links and quotes instead...', 'busy');
+      setStatus(hadBrief ? 'The note on screen is for other tabs. Saving links and quotes for these instead...' : 'Saving the links and quotes...', 'busy');
       const dump = await buildCleanDump(tabs, state.tray);
       saved = { markdown: dump.markdown, meta: dump.meta, refs: null, tabUrls: tabs.map(tabUrl), items: dump.items };
       if (hadBrief) {
@@ -3598,14 +3686,13 @@ async function saveBriefAndClose() {
       }
     }
     const markdownBrief = buildExportMarkdown(saved);
-    // A closed tab group keeps its name in Closed Sessions.
+    // A closed tab group keeps its name in Closed tabs. Other sets get a
+    // name from their tab titles when the drawer shows them (sessionName).
     const groupName = tabs.length > 1 ? sharedGroupTitle(tabs.map(tabUrl)) : '';
     const session = {
       id: Date.now(),
       date: new Date().toISOString(),
-      title: groupName ? truncate(groupName, 60) : tabs.length > 1
-        ? `${truncate(tabs[0].title || tabUrl(tabs[0]), 60)} + ${tabs.length - 1} more`
-        : (tabs[0].title || saved.meta?.title || 'Sieve session'),
+      title: groupName ? truncate(groupName, 60) : '',
       mode: saved.meta?.mode || 'synthesis',
       markdownBrief,
       tabs: tabs.map((t) => ({ title: t.title, url: tabUrl(t) }))
@@ -3619,8 +3706,8 @@ async function saveBriefAndClose() {
 
     let exportNote = '';
     const how = state.settings.closeExport;
-    if (how === 'copy') exportNote = (await copyBrief(markdownBrief)) ? ' Brief copied.' : ' Copying failed, but the brief is saved in Closed Sessions.';
-    else if (how === 'download') { downloadMarkdown(markdownBrief, exportFilename(saved)); exportNote = ' Brief downloaded.'; }
+    if (how === 'copy') exportNote = (await copyBrief(markdownBrief)) ? ' Note copied.' : ' Copying failed, but the note is saved in Closed tabs.';
+    else if (how === 'download') { downloadMarkdown(markdownBrief, exportFilename(saved)); exportNote = ' Note downloaded.'; }
     else if (how === 'obsidian' && state.settings.obsidian) { await sendToObsidian(markdownBrief, saved.meta?.title); exportNote = ' Sent to Obsidian.'; }
 
     // Never close the last tab of the window (that would close the panel too).
@@ -3633,16 +3720,18 @@ async function saveBriefAndClose() {
     state.userTouchedSelection = false;
     await refreshTabs();
     state.lastClosed = session.id;
+    // The note on screen now belongs to closed tabs; the next tick clears it.
+    state.resultClosed = generated !== 'other';
     state.notice = {
       lines: [generated === 'other'
-        ? `Closed ${plural(ids.length, 'tab')}. The brief on screen was made from other tabs, so the links and quotes of these tabs are saved in Closed Sessions instead.${exportNote}`
-        : `Closed ${plural(ids.length, 'tab')}. The ${generated ? 'links and quotes are' : 'brief is'} saved in Closed Sessions.${exportNote}`],
+        ? `Closed ${plural(ids.length, 'tab')}. The note on screen was made from other tabs, so the links and quotes of these tabs are saved in Closed tabs instead.${exportNote}`
+        : `Closed ${plural(ids.length, 'tab')}. The ${generated ? 'links and quotes are' : 'note is'} saved in Closed tabs.${exportNote}`],
       actionLabel: `REOPEN ${plural(ids.length, 'TAB')}`,
       action: 'undo-close'
     };
     renderOutput();
     els.output.scrollIntoView({ block: 'start' });
-    setStatus(`Closed ${plural(ids.length, 'tab')}.`, 'ok');
+    setStatus('Ready');
     flashButton(els.closeTabsBtn, `SAVED & CLOSED ${plural(ids.length, 'TAB')} \u2713`);
   } catch (err) {
     console.error('[Sieve]', err);
@@ -3656,10 +3745,50 @@ function stripFrontmatter(md) {
   return String(md || '').replace(/^---\n[\s\S]*?\n---\n*/, '');
 }
 
+// A tab title without the site name most sites add at the end
+// ("Sleep spindles - Nature Neuroscience" becomes "Sleep spindles").
+function shortTabTitle(t) {
+  const title = String(t.title || domainOf(t.url || '') || 'Untitled page').trim();
+  const cut = title.split(/\s+[-|\u2013\u2014\u00b7]\s+/)[0].trim();
+  return truncate(cut.length >= 12 ? cut : title, 30);
+}
+
+// What a closed session is called in the drawer. A tab group keeps its name.
+// Other sets are named after their first three tabs, so sets that start with
+// the same page can still be told apart (older sessions stored
+// "First tab + N more", which is worked out again here).
+function sessionName(s) {
+  const tabs = Array.isArray(s.tabs) ? s.tabs : [];
+  const stored = String(s.title || '').trim();
+  if (stored && (tabs.length < 2 || !/\+ \d+ more$/.test(stored))) return stored;
+  if (!tabs.length) return stored || 'Sieve session';
+  const names = [];
+  for (const t of tabs) {
+    const n = shortTabTitle(t);
+    if (!names.includes(n)) names.push(n);
+    if (names.length === 3) break;
+  }
+  // The tab count is on the line above, so the name is only the titles.
+  return names.join(' · ');
+}
+
+function sessionMatches(s, q) {
+  if (!q) return true;
+  const hay = [sessionName(s), ...(s.tabs || []).map((t) => `${t.title || ''} ${t.url || ''}`)].join(' ').toLowerCase();
+  return q.split(/\s+/).every((w) => hay.includes(w));
+}
+
 function renderArchive() {
   const list = els.archiveList;
   list.textContent = '';
-  for (const s of state.sessions) {
+  // A find box once the list is long enough to need one.
+  const findable = state.sessions.length >= 8;
+  els.sessionFindWrap.hidden = !findable;
+  if (!findable) els.sessionFind.value = '';
+  const q = els.sessionFind.value.trim().toLowerCase();
+  const shown = state.sessions.filter((s) => sessionMatches(s, q));
+  els.archiveNoMatch.hidden = !q || shown.length > 0;
+  for (const s of shown) {
     const li = document.createElement('li');
     li.className = 'archive-item';
     li.dataset.sessionId = String(s.id);
@@ -3668,7 +3797,7 @@ function renderArchive() {
     head.className = 'archive-head';
     const count = document.createElement('span');
     count.className = 'archive-kind';
-    count.textContent = `${plural(s.tabs.length, 'TAB')} / ${(MODES[s.mode]?.label || 'Brief').toUpperCase()}`;
+    count.textContent = `${plural(s.tabs.length, 'TAB')} / ${(MODES[s.mode]?.label || 'Note').toUpperCase()}`;
     const date = document.createElement('span');
     date.className = 'archive-date';
     date.textContent = formatShortDate(s.date);
@@ -3677,15 +3806,20 @@ function renderArchive() {
 
     const title = document.createElement('div');
     title.className = 'archive-title';
-    title.textContent = s.title || 'Sieve session';
-    title.title = s.title || '';
+    const name = sessionName(s);
+    title.textContent = name;
+    title.title = (s.tabs || []).map((t) => t.title || t.url).join('\n');
 
+    // The name opens the note and its tab list; Copy sits in there.
+    const open = state.openArchiveIds.has(s.id);
+    title.setAttribute('role', 'button');
+    title.tabIndex = 0;
+    title.setAttribute('aria-expanded', String(open));
+    title.dataset.archiveAction = 'view';
+    title.dataset.sessionId = String(s.id);
     const actions = document.createElement('div');
     actions.className = 'archive-actions';
-    const open = state.openArchiveIds.has(s.id);
     actions.append(
-      archiveButton(open ? 'HIDE BRIEF' : 'VIEW BRIEF', 'view', s.id),
-      archiveButton('COPY', 'copy', s.id),
       archiveButton(`RESTORE ${plural(s.tabs.length, 'TAB')}`, 'restore', s.id),
       archiveButton('DELETE', 'delete', s.id)
     );
@@ -3711,12 +3845,14 @@ function renderArchive() {
       const brief = document.createElement('div');
       brief.className = 'archive-brief md';
       brief.innerHTML = renderMarkdown(stripFrontmatter(s.markdownBrief));
-      detail.append(tabsList, brief);
+      const copy = archiveButton('COPY NOTE', 'copy', s.id);
+      copy.classList.add('archive-copy');
+      detail.append(copy, tabsList, brief);
       li.appendChild(detail);
     }
     list.appendChild(li);
   }
-  els.sessionsCount.textContent = String(state.sessions.length);
+  els.sessionsCount.textContent = state.sessions.length ? String(state.sessions.length) : '';
   els.archiveEmpty.hidden = state.sessions.length > 0;
 }
 
@@ -3741,6 +3877,8 @@ async function restoreSession(session) {
       console.warn('[Sieve] Could not restore tab:', t.url, err);
     }
   }
+  // The reopened tabs should be in view, not behind a folded list.
+  if (opened && state.listFolded) setListFolded(false, { save: false });
   return opened;
 }
 
@@ -3751,6 +3889,8 @@ async function handleArchiveAction(action, id, btn) {
     if (state.openArchiveIds.has(id)) state.openArchiveIds.delete(id);
     else state.openArchiveIds.add(id);
     renderArchive();
+    const again = els.archiveList.querySelector(`.archive-title[data-session-id="${id}"]`);
+    if (again) again.focus({ preventScroll: true });
   } else if (action === 'copy') {
     const ok = await copyBrief(session.markdownBrief);
     flashButton(btn, ok ? 'COPIED \u2713' : 'COPY FAILED', ok);
@@ -4041,7 +4181,7 @@ async function refreshServerModels({ silent = false } = {}) {
         : 'Connected, but no model is loaded. Load one in your server, then press REFRESH.', 'error');
       state.connection = 'not-set';
     } else if (names.length && !names.includes(model)) {
-      setServerStatus(`Connected. "${model}" isn't in the server's list of ${plural(names.length, 'model')}. Pick one from the list if Distill fails.`);
+      setServerStatus(`Connected. "${model}" isn't in the server's list of ${plural(names.length, 'model')}. Pick one from the list if the note fails.`);
       state.connection = 'ready';
     } else {
       setServerStatus(`Connected. Using ${model}.`, 'ok');
@@ -4333,6 +4473,7 @@ function bindEvents() {
         else state.checked.delete(t.id);
       }
       state.userTouchedSelection = true;
+      clearClosedResult();
       updateTabCounts();
       return;
     }
@@ -4341,10 +4482,21 @@ function bindEvents() {
     const cb = row.querySelector('input[type="checkbox"]');
     if (e.target !== cb) cb.checked = !cb.checked;
     const id = Number(row.dataset.tabId);
-    if (cb.checked) state.checked.add(id);
-    else state.checked.delete(id);
+    // Shift-click ticks (or unticks) every visible row between the last one
+    // clicked and this one, like a file list.
+    const ids = e.shiftKey && state.lastTickedId != null ? visibleRangeIds(state.lastTickedId, id) : [id];
+    for (const tid of ids) {
+      if (cb.checked) state.checked.add(tid);
+      else state.checked.delete(tid);
+    }
+    state.lastTickedId = id;
     state.userTouchedSelection = true;
+    clearClosedResult();
     updateTabCounts();
+  });
+  // Shift-click would also select the row's text; the range tick replaces that.
+  els.tabList.addEventListener('mousedown', (e) => {
+    if (e.shiftKey && e.target.closest('.tab-row')) e.preventDefault();
   });
   // Left and Right fold and open a group, like a tree.
   els.tabList.addEventListener('keydown', (e) => {
@@ -4355,6 +4507,7 @@ function bindEvents() {
   });
   els.selectAll.addEventListener('click', () => {
     state.userTouchedSelection = true;
+    clearClosedResult();
     const shownTabs = selectScope();
     if (els.selectAll.dataset.mode === 'clear') shownTabs.forEach((t) => state.checked.delete(t.id));
     else shownTabs.forEach((t) => state.checked.add(t.id));
@@ -4362,6 +4515,7 @@ function bindEvents() {
   });
   els.tabsFold.addEventListener('click', () => setListFolded(!state.listFolded));
   els.tabsShowAll.addEventListener('click', () => {
+    clearClosedResult();
     setListFolded(false);
     els.tabsFold.focus();
   });
@@ -4470,6 +4624,15 @@ function bindEvents() {
     else if (noAiForMode(state.settings.outputMode)) openSettings(els.runBtn);
     else runSieve();
   });
+  els.moreToggle.addEventListener('click', () => setMoreOpen(!state.moreOpen));
+  els.sessionFind.addEventListener('input', () => renderArchive());
+  els.sessionFind.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !els.sessionFind.value) return;
+    e.preventDefault();
+    e.stopPropagation();
+    els.sessionFind.value = '';
+    renderArchive();
+  });
   els.noticeAction.addEventListener('click', async () => {
     if (state.notice && state.notice.action === 'grant-all') {
       const ok = await chrome.permissions.request({ origins: [ALL_SITES] }).catch(() => false);
@@ -4483,11 +4646,12 @@ function bindEvents() {
     if (state.notice && state.notice.action === 'undo-close') {
       const session = state.sessions.find((s) => s.id === state.lastClosed);
       state.notice = null;
+      state.resultClosed = false; // the note on screen is for these tabs again
       renderOutput();
       state.lastClosed = null;
       if (session) {
         const opened = await restoreSession(session);
-        setStatus(`Reopened ${plural(opened, 'tab')}. The brief stays in Closed Sessions.`, 'ok');
+        setStatus(`Reopened ${plural(opened, 'tab')}. The note stays in Closed tabs.`, 'ok');
       } else {
         setStatus('That session was deleted, so there is nothing to reopen.');
       }
@@ -4520,11 +4684,17 @@ function bindEvents() {
     await sendToObsidian(buildExportMarkdown(), state.result.meta?.title);
     flashButton(els.obsidianBtn, 'SENT \u2713');
   });
-  els.closeTabsBtn.addEventListener('click', saveBriefAndClose);
+  els.closeTabsBtn.addEventListener('click', saveNoteAndClose);
 
   // Archive
+  els.archiveList.addEventListener('keydown', (e) => {
+    const t = e.target.closest('.archive-title[data-archive-action]');
+    if (!t || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault();
+    handleArchiveAction('view', Number(t.dataset.sessionId), t);
+  });
   els.archiveList.addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-archive-action]');
+    const btn = e.target.closest('[data-archive-action]');
     if (!btn) return;
     handleArchiveAction(btn.dataset.archiveAction, Number(btn.dataset.sessionId), btn);
   });
@@ -4533,7 +4703,7 @@ function bindEvents() {
   document.querySelectorAll('input[name="provider"]').forEach((r) => {
     r.addEventListener('change', async () => {
       if (!r.checked) return;
-      await saveSettings({ provider: r.value });
+      await saveSettings({ provider: r.value, noAi: false });
       state.connection = 'checking';
       state.notice = null;
       renderSettingsForm();
@@ -4649,7 +4819,7 @@ function bindLiveListeners() {
       renderTray({ freshIds });
       if (freshIds.length) {
         flashPanel(els.trayPanel);
-        toast(freshIds.length === 1 ? 'Quote saved. It goes into your next brief.' : `${freshIds.length} quotes saved. They go into your next brief.`);
+        toast(freshIds.length === 1 ? 'Quote saved. It goes into your next note.' : `${freshIds.length} quotes saved. They go into your next note.`);
       }
     }
     if (changes.closedSessions) {
@@ -4763,10 +4933,10 @@ async function finishWelcome() {
       .catch((err) => console.warn('[Sieve] Model download did not start:', err));
   }
   const patch = {
-    ollama: { provider: 'ollama', outputMode: 'synthesis' },
-    builtin: { provider: 'builtin', outputMode: 'synthesis' },
-    openai: { provider: 'openai', outputMode: 'synthesis' },
-    none: { outputMode: 'dump' }
+    ollama: { provider: 'ollama', outputMode: 'synthesis', noAi: false },
+    builtin: { provider: 'builtin', outputMode: 'synthesis', noAi: false },
+    openai: { provider: 'openai', outputMode: 'synthesis', noAi: false },
+    none: { outputMode: 'dump', noAi: true }
   }[choice];
   const found = choice === 'openai' && welcomeState.server ? SERVER_PRESETS[welcomeState.server] : null;
   if (found && normalizeBase(state.settings.openaiBaseUrl).toLowerCase() !== found.url) {
@@ -4797,6 +4967,7 @@ function cacheElements() {
     'formatDesc', 'runBtn', 'workload', 'statusDot', 'statusText', 'progress', 'progressFill',
     'notesPanel', 'notesCount', 'notesList', 'output', 'emptyState', 'hideHowItWorks', 'noticeBox', 'noticeText', 'noticeAction',
     'errorBox', 'errorWrap', 'errorAction', 'statusBlock', 'app', 'markdown', 'sourcesList', 'archiveList', 'archiveEmpty',
+    'moreToggle', 'morePanel', 'moreMark', 'sessionFind', 'sessionFindWrap', 'archiveNoMatch',
     'exportBar', 'exportRow', 'copyBtn', 'pdfBtn', 'downloadBtn', 'obsidianBtn', 'useObsidian', 'obsidianFields', 'closeTabsBtn', 'closeTabsLabel',
     'welcome', 'welcomeStart', 'welcomeHint', 'showWelcome',
     'scrim', 'settingsDrawer', 'sessionsDrawer', 'ollamaModelSelect', 'refreshModels', 'ollamaStatus',
@@ -4824,6 +4995,7 @@ async function init() {
   renderSettingsForm();
   updateProviderLine();
   renderPromptEditor();
+  setMoreOpen(state.moreOpen, { save: false });
   updateRunControls();
   await refreshTabs({ initial: true });
   applyListFold();
@@ -4831,7 +5003,7 @@ async function init() {
   renderArchive();
   renderOutput();
   bindLiveListeners();
-  // The Distill button stays at the bottom of the panel while the tab list is
+  // The main button stays at the bottom of the panel while the tab list is
   // long; give it a rule on top only while it floats over the list.
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(([entry]) => {

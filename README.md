@@ -2,7 +2,7 @@
 
 Turn open tabs into notes.
 
-Sieve is a Chrome extension that lives in the side panel. Tick the tabs you are done with and Sieve writes a short Markdown note of them. Then it closes the tabs and keeps the set in Closed Sessions, so you can reopen all of them later in one click.
+Sieve is a Chrome extension that lives in the side panel. Tick the tabs you are done with and Sieve writes a short Markdown note of them. Then it closes the tabs and keeps the set under Closed tabs, so you can reopen all of them later in one click.
 
 ![Sieve's side panel with a note of five trip tabs: each link, a highlighted line, and a button to save the note and close the tabs.](store/1-save-as-a-note.png)
 
@@ -80,7 +80,7 @@ Recent versions of Chrome on desktop include a small model (Gemini Nano). If you
 
 ## Privacy
 
-Sieve reads a page only when you ask it to: when you tick a tab and press Distill, save a quote, or save and close tabs. Page text goes only to the AI you picked. With a server on your own computer (llama.cpp, LM Studio, Ollama) or Chrome's built-in AI, it stays on your computer. An API key you enter is kept only in your browser.
+Sieve reads a page only when you ask it to: when you tick tabs and press Save note & close (or write a note without closing), or save a quote. Page text goes only to the AI you picked. With a server on your own computer (llama.cpp, LM Studio, Ollama) or Chrome's built-in AI, it stays on your computer. An API key you enter is kept only in your browser.
 
 Your settings, saved quotes and closed sessions are kept in your browser's extension storage. Nothing is sent to dabloonery.
 
