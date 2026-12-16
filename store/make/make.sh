@@ -12,7 +12,7 @@ CHROME="${CHROME_BIN:-$(command -v google-chrome-stable || command -v chromium |
 TMP="$(mktemp -d)"
 if [ "$1" != "--no-capture" ]; then
   EXT="$TMP/ext"; mkdir -p "$EXT" raw
-  cp -r ../../manifest.json ../../background.js ../../sidepanel.html ../../sidepanel.css ../../sidepanel.js ../../icons "$EXT/"
+  cp -r ../../manifest.json ../../background.js ../../sidepanel.html ../../sidepanel.css ../../sidepanel.js ../../zotero.js ../../icons "$EXT/"
   python3 - "$EXT/manifest.json" <<'PY'
 import json, sys
 m = json.load(open(sys.argv[1])); m["host_permissions"].append("<all_urls>"); json.dump(m, open(sys.argv[1], "w"), indent=2)
@@ -42,11 +42,11 @@ shoot() { # art width height out
   python3 -c "import sys; from PIL import Image; Image.open(sys.argv[1]).convert('RGB').crop((0,0,int(sys.argv[2]),int(sys.argv[3]))).save(sys.argv[4], optimize=True)" "$TMP/s.png" "$2" "$3" "$4"
   echo "$4"
 }
-shoot shot1 1280 800 ../1-save-as-a-note.png
-shoot shot2 1280 800 ../2-reopen-later.png
-shoot shot3 1280 800 ../3-compare-with-ai.png
-shoot shot4 1280 800 ../4-saved-quotes.png
-shoot shot5 1280 800 ../5-copy-or-pdf.png
+shoot shot1 1280 800 ../1-tick-and-close.png
+shoot shot2 1280 800 ../2-the-note.png
+shoot shot3 1280 800 ../3-reopen-later.png
+shoot shot4 1280 800 ../4-compare-with-ai.png
+shoot shot5 1280 800 ../5-saved-quotes.png
 shoot small 440 280 ../promo-small-440x280.png
 shoot marquee 1400 560 ../promo-marquee-1400x560.png
 rm -rf "$TMP"

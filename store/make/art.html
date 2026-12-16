@@ -58,26 +58,26 @@
     <h1>Turn open tabs into notes.</h1>
     <p>Save a short note of the tabs you're done with, close them, and reopen the whole set later. Local AI optional.</p>
   </div>
-  <div class="pair"><div class="p1"><img src="raw/page-lisbon.png" alt=""></div><div class="p2"><img src="raw/panel-sessions.png" alt=""></div></div>
+  <div class="pair"><div class="p1"><img src="raw/page-lisbon.png" alt=""></div><div class="p2"><img src="raw/panel-ready.png" alt=""></div></div>
 </div>
 <script>
   // Each piece: [raw file, crop x, crop y, crop w, crop h (raw pixels; raw captures are 2x), left, top, scale, light?]
   const SHOTS = {
-    shot1: { h: "Save the tabs you're done with as one note.",
-      p: "Tick them in the side panel. Sieve keeps every link and the lines you highlighted, then closes the tabs.",
+    shot1: { h: "Tick the tabs you're done with. Press one button.",
+      p: "Sieve saves their links and the lines you highlighted as a note, then closes the tabs.",
+      pieces: [["panel-ready", 0, 0, 800, 1160, 668, 0, 0.69]] },
+    shot2: { h: "Every link and highlight, in one note.",
+      p: "Copy it into Docs, Word or Notion, save a PDF, or download a .md file.",
       pieces: [["panel-note", 0, 0, 800, 1160, 668, 0, 0.69]] },
-    shot2: { h: "Bring the whole set back later.",
-      p: "Closed Sessions keeps your last 25 sets. One click reopens all the tabs, and the note is still there.",
-      pieces: [["panel-sessions", 40, 0, 760, 790, 640, 84, 0.8]] },
-    shot3: { h: "Compare sources with AI on your own computer.",
-      p: "Sieve can say where pages agree and where they don't, using Ollama or Chrome's built-in model. AI is optional.",
+    shot3: { h: "Bring the whole set back later.",
+      p: "Closed tabs keeps your last 25 sets. Restore reopens all of them.",
+      pieces: [["panel-sessions", 40, 0, 760, 830, 640, 68, 0.8]] },
+    shot4: { h: "Compare sources with AI on your own computer.",
+      p: "Sieve can say where pages agree and where they don't, using llama.cpp, LM Studio, Ollama or Chrome's built-in model. AI is optional.",
       pieces: [["panel-compare", 0, 0, 800, 1160, 668, 0, 0.69]] },
-    shot4: { h: "Highlight a line. Press <kbd>Alt</kbd>+<kbd>S</kbd>. It's saved.",
+    shot5: { h: "Highlight a line. Press <kbd>Alt</kbd>+<kbd>S</kbd>. It's saved.",
       p: "Saved quotes go into your next note with a link back to the page.",
-      pieces: [["panel-quotes", 0, 470, 800, 690, 680, 141, 0.75]], hi: ["page-report", 40, 630, 1360, 170, 72, 566, 0.44] },
-    shot5: { h: "Paste it into Docs, Word or Notion, or save a PDF.",
-      p: "Headings and links come along. You can also download a .md file or send it to Obsidian.",
-      pieces: [["page-print", 0, 0, 1500, 1100, 584, 80, 0.44, true], ["panel-export", 0, 990, 800, 70, 584, 590, 0.825]] },
+      pieces: [["panel-quotes", 0, 594, 800, 566, 680, 190, 0.75]], hi: ["page-report", 40, 630, 1360, 170, 72, 566, 0.44] },
   };
   const art = new URLSearchParams(location.search).get("art") || "shot1";
   const el = document.getElementById(art);
