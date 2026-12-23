@@ -82,7 +82,7 @@ Recent versions of Chrome on desktop include a small model (Gemini Nano). If you
 
 Sieve reads a page only when you ask it to: when you tick tabs and press Save note & close (or write a note without closing), or save a quote. Page text goes only to the AI you picked. With a server on your own computer (llama.cpp, LM Studio, Ollama) or Chrome's built-in AI, it stays on your computer. An API key you enter is kept only in your browser.
 
-Your settings, saved quotes and closed sessions are kept in your browser's extension storage. Nothing is sent to dabloonery.
+Your settings, saved quotes and closed tabs are kept in your browser's extension storage. Nothing is sent to dabloonery.
 
 The Zotero button talks only to the Zotero app on your own computer (`127.0.0.1:23119`). Chrome asks for access to it when you turn the button on.
 
@@ -104,7 +104,7 @@ Plain JavaScript, HTML and CSS. No framework, no bundler, no build step.
 | `background.js` | Opens the side panel, adds the right-click menu and the Alt+S shortcut, and sets up the Ollama Origin rule. It keeps no state. |
 | `sidepanel.html`, `sidepanel.css` | The panel. |
 | `zotero.js` | Sends items to the Zotero app through its local connector, or saves them as a .ris file. It has nothing Sieve-specific in it, so other extensions can copy it. |
-| `sidepanel.js` | Everything else: reading tabs, talking to the AI, writing the note, export, saved quotes and Closed Sessions. All data is kept in `chrome.storage.local`. |
+| `sidepanel.js` | Everything else: reading tabs, talking to the AI, writing the note, export, saved quotes and Closed tabs. All data is kept in `chrome.storage.local`. |
 
 With more than one tab, Sieve asks the model for a short note on each page first, then writes the final note from those. That keeps small local models (3B to 8B) on track.
 

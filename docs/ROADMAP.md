@@ -10,9 +10,10 @@ What's next for Sieve. Started 2026-12-10. Add new plans here as sections, not a
 | Paper lookups (Semantic Scholar) | Merged for 1.0.1 (PR 8) |
 | Zotero export | Merged for 1.0.1 (PR 9) |
 | Archive sources (Wayback Machine) | Merged for 1.0.1 (PR 10) |
-| OpenAI-compatible servers up front (llama.cpp, LM Studio, vLLM) | In review for 1.0.1 (2026-12-10) |
-| "Brief" to "note" in the interface | In review for 1.0.1 with the one-press change (2026-12-15), then new screenshots |
-| One-press Save note & close, formats under More options | In review for 1.0.1 (2026-12-15) |
+| OpenAI-compatible servers up front (llama.cpp, LM Studio, vLLM) | Merged for 1.0.1 (PR 11) |
+| "Brief" to "note" in the interface | Merged for 1.0.1 (PR 12, and the store summary in `manifest.json`) |
+| One-press Save note & close, formats under More options | Merged for 1.0.1 (PR 12) |
+| Store screenshots of the 1.0.1 panel | Redrawn (PR 13), not uploaded to the store yet |
 
 ## Ground rules
 
