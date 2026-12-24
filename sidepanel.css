@@ -5,6 +5,14 @@
    Warm paper, hairline rules, monospace labels, 2px corners.
    No shadows, no gradients, no icons, no emoji. */
 
+/* Bundled fonts (fonts/, SIL OFL 1.1): Archivo for interface text, IBM Plex Mono for labels and the wordmark.
+   The same pair as Easement and dabloonery.com, so every dabloonery tool looks the same on every computer. */
+@font-face { font-family: "Archivo"; src: url("fonts/archivo-var.woff2") format("woff2"); font-weight: 400 800; font-stretch: 100% 125%; font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url("fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url("fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url("fonts/ibm-plex-mono-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url("fonts/ibm-plex-mono-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+
 :root {
   /* Dark by default (Graphite: warm pencil-grey, same hue family as the paper);
      light (warm paper) when the browser asks for it. */
@@ -13,9 +21,9 @@
   --ink-primary: #E6E2D8;  /* 13.42:1 */
   --ink-muted: #8C887F;  /* 4.91:1 */
   --border-hairline: #302D28;  /* dividers only */
-  --accent-signal: #E05A3F;  /* 4.72:1 */
-  --accent-text: #EE7258;  /* 5.94:1 */
-  --accent-ink: #141311;  /* 5.04:1 on accent-signal */
+  --accent-signal: #2BB5A3;  /* 7.29:1, New Mexico turquoise */
+  --accent-text: #5ED6C5;  /* 10.52:1 */
+  --accent-ink: #141311;  /* 7.29:1 on accent-signal */
   --border-control: #6E6A62;  /* 3.23:1 */
   --status-ok: #79B26F;  /* 6.95:1 */
   --warn: #D4B44A;  /* 8.62:1 */
@@ -24,8 +32,8 @@
   --fill-strong: #B8B2A6;  /* filled Save & close; bg-primary text on it 8.80:1. Dimmer than ink so it doesn't outshine Distill. */
   --signature: #e03e2d;  /* studio mark only */
 
-  --font-mono: "JetBrains Mono", "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --font-sans: "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --radius: 2px;
   --gutter: 14px;
   color-scheme: dark;
@@ -38,9 +46,9 @@
     --ink-primary: #181715;  /* 14.26:1 */
     --ink-muted: #64605A;  /* 4.97:1 */
     --border-hairline: #C8C2B6;  /* dividers only */
-    --accent-signal: #C84B31;  /* 3.71:1, fills and marks only */
-    --accent-text: #A93D25;  /* 4.94:1 */
-    --accent-ink: #FFFFFF;  /* 4.66:1 on accent-signal */
+    --accent-signal: #108274;  /* 4.17:1, fills and marks only */
+    --accent-text: #0B6F64;  /* 5.36:1 */
+    --accent-ink: #FFFFFF;  /* 4.70:1 on accent-signal */
     --border-control: #857F74;  /* 3.16:1 */
     --status-ok: #2D5A27;  /* 6.42:1 */
     --warn: #6E5F00;  /* 5.07:1 */
@@ -57,9 +65,9 @@
   --ink-primary: #181715;  /* 14.26:1 */
   --ink-muted: #64605A;  /* 4.97:1 */
   --border-hairline: #C8C2B6;  /* dividers only */
-  --accent-signal: #C84B31;  /* 3.71:1, fills and marks only */
-  --accent-text: #A93D25;  /* 4.94:1 */
-  --accent-ink: #FFFFFF;  /* 4.66:1 on accent-signal */
+  --accent-signal: #108274;  /* 4.17:1, fills and marks only */
+  --accent-text: #0B6F64;  /* 5.36:1 */
+  --accent-ink: #FFFFFF;  /* 4.70:1 on accent-signal */
   --border-control: #857F74;  /* 3.16:1 */
   --status-ok: #2D5A27;  /* 6.42:1 */
   --warn: #6E5F00;  /* 5.07:1 */
@@ -125,7 +133,9 @@ kbd {
   padding: 9px var(--gutter);
   border-bottom: 1px solid var(--ink-primary);
 }
-.brand { display: flex; align-items: center; gap: 7px; margin-right: auto; }
+.brand { display: flex; align-items: center; gap: 8px; margin-right: auto; }
+/* The dabloonery header, shared with Tirekick and Easement: a 20px tile mark, 8px gap, then the wordmark. */
+.brand-mark { display: block; width: 20px; height: 20px; flex: none; }
 .wordmark { font: 700 14px/1 var(--font-mono); letter-spacing: 0.3em; }
 .conn-pill {
   display: inline-flex;
