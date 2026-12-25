@@ -783,6 +783,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-signal)
 .group-swatch { width: 10px; height: 10px; border-radius: 3px; }
 .group-count { color: var(--ink-muted); font-weight: 500; font-size: 11px; }
 .tab-row { padding: 8px 6px; border-bottom: 0; border-radius: 6px; gap: 10px; }
+/* A small gap, so ticked rows next to each other read as separate tabs. */
+.group-tabs { display: flex; flex-direction: column; gap: 4px; }
 /* A ticked row: the filled box and a tint across the whole row. No edge bar on the left, here or on headings, notices and quotes. */
 .tab-row.is-checked { background: color-mix(in srgb, var(--accent-signal) 26%, transparent); }
 .tab-list input[type="checkbox"] { accent-color: var(--accent-text); }  /* 3:1 or better on the tint */
