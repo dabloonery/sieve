@@ -801,7 +801,7 @@ input[type="checkbox"] { width: 16px; height: 16px; }
 
 /* The dock: kind of note as chips, then one big button, always in reach. */
 .run-dock { bottom: -18px; margin: 0 calc(-1 * var(--gutter)); padding: 12px var(--gutter) 18px; gap: 8px;
-  border-top: 1px solid var(--border-hairline); background: color-mix(in srgb, var(--bg-primary) 94%, transparent); }
+  border-top: 1px solid var(--border-hairline); background: var(--bg-primary); }
 .run-dock.is-stuck { box-shadow: none; padding-top: 12px; }
 .has-output .run-dock { position: static; }
 .format-grid { display: flex; gap: 6px; border: 0; border-radius: 0; overflow-x: auto; }

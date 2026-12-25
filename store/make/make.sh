@@ -12,7 +12,7 @@ CHROME="${CHROME_BIN:-$(command -v google-chrome-stable || command -v chromium |
 TMP="$(mktemp -d)"
 if [ "$1" != "--no-capture" ]; then
   EXT="$TMP/ext"; mkdir -p "$EXT" raw
-  cp -r ../../manifest.json ../../background.js ../../sidepanel.html ../../sidepanel.css ../../sidepanel.js ../../zotero.js ../../icons "$EXT/"
+  cp -r ../../manifest.json ../../background.js ../../sidepanel.html ../../sidepanel.css ../../sidepanel.js ../../zotero.js ../../icons ../../fonts "$EXT/"
   python3 - "$EXT/manifest.json" <<'PY'
 import json, sys
 m = json.load(open(sys.argv[1])); m["host_permissions"].append("<all_urls>"); json.dump(m, open(sys.argv[1], "w"), indent=2)
