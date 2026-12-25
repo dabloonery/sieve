@@ -255,13 +255,14 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-signal)
 .favicon { width: 14px; height: 14px; display: grid; place-items: center; overflow: hidden; }
 .favicon img { width: 14px; height: 14px; display: block; }
 .favicon-letter { font: 600 9px/1 var(--font-sans); color: var(--ink-muted); text-transform: uppercase; }
-/* One line per tab: the title, then the site, faint, at the end. */
+/* One line per tab: the title, then the site, faint, at the end. When both don't fit, the site shortens first, down to
+   about a fifth of the line (never under 3.5em), and only then the title. */
 .tab-text { min-width: 0; display: flex; align-items: baseline; gap: 8px; }
-.tab-title { flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; line-height: 1.35; min-width: 0; }
+.tab-title { flex: 1 0 auto; max-width: calc(100% - max(3.5em, 20%)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; line-height: 1.35; min-width: 0; }
 /* Awake tabs read at full strength; asleep ones stay quiet until ticked. */
 .tab-row.is-asleep:not(.is-checked) .tab-title { color: var(--ink-muted); }
 .tab-row.is-awake .tab-title { color: var(--ink-primary); font-weight: 500; }
-.tab-domain { flex: 0 1 auto; max-width: 38%; font: 400 10px/1.2 var(--font-sans); color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tab-domain { flex: 0 1 auto; min-width: 0; margin-left: auto; font: 400 10px/1.2 var(--font-sans); color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Tab groups and other workspaces */
 .tab-group-row {
