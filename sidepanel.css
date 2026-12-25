@@ -746,3 +746,92 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-signal)
 
 /* Closed sessions: the find box sits under the intro. */
 .session-find { margin: 0 var(--gutter) 6px; }
+
+/* =========================================================================
+   Notebook (the redesign). Archivo and sentence case for everything you read
+   or press; IBM Plex Mono only for the wordmark, counts, sites and keys. Tab
+   groups are soft cards, the kind of note sits as chips in the dock above the
+   one main button, and the dock steps aside while a note is showing. On screen
+   only: how notes copy and export is unchanged.
+   ========================================================================= */
+:root { --radius: 8px; --gutter: 16px; }
+.block-title, .counter, .drawer-title, .flag, .conn-pill, .tool, .btn, .link-btn, .empty-kicker,
+.group-title, .workload, .status-line, .tab-group-row, .more-title {
+  font-family: var(--font-sans); text-transform: none; letter-spacing: 0; font-size: 12.5px; font-weight: 600;
+}
+.counter, .group-count, .tool-count, .tab-domain, kbd { font-family: var(--font-mono); }
+.counter { font-weight: 500; color: var(--ink-muted); font-size: 11.5px; white-space: nowrap; }
+
+/* Header: the shared dabloonery layout with a quieter rule and soft buttons. */
+.topbar { border-bottom-color: var(--border-hairline); padding: 10px var(--gutter); gap: 6px; }
+.conn-pill { border-radius: 999px; padding: 4px 9px; font: 500 11px var(--font-mono); }
+.tool { padding: 6px 9px; border-radius: 999px; color: var(--ink-primary); font-weight: 500; }
+.tool:hover, .tool[aria-expanded="true"] { background: var(--bg-elevated); }
+.tool-count:not(:empty) { background: var(--bg-elevated); border-radius: 999px; padding: 0 6px; font-size: 11px; }
+
+/* Sections */
+.block { border-top: 0; }
+.block-head { padding: 4px 2px 8px; }
+.block-title { font-size: 15px; font-weight: 700; color: var(--ink-primary); }
+.block-fold .fold-mark { display: none; }
+.link-btn { text-decoration: none; color: var(--accent-text); font-weight: 600; font-size: 12.5px; }
+.link-btn:hover { text-decoration: underline; }
+
+/* Tab list: each group is a card; rows are 32px+ and easy to tick. */
+.tab-list { display: flex; flex-direction: column; gap: 10px; }
+.tab-group { background: var(--bg-elevated); border: 1px solid var(--border-hairline); border-radius: 10px; padding: 4px 6px 6px; }
+.tab-group-row { padding: 8px 6px 6px; font-size: 12px; color: var(--ink-muted); }
+.tab-group-row .group-name { color: var(--ink-primary); }
+.group-swatch { width: 10px; height: 10px; border-radius: 3px; }
+.group-count { color: var(--ink-muted); font-weight: 500; font-size: 11px; }
+.tab-row { padding: 8px 6px; border-bottom: 0; border-radius: 6px; gap: 10px; }
+.tab-row.is-checked { box-shadow: inset 3px 0 0 var(--accent-signal); background: color-mix(in srgb, var(--accent-signal) 22%, transparent); }
+.tab-row.is-checked .tab-title, .tab-row.is-checked .tab-domain { color: var(--ink-primary); }
+.tab-row:hover { background: color-mix(in srgb, var(--ink-primary) 6%, transparent); }
+.tab-row.is-checked:hover { background: color-mix(in srgb, var(--accent-signal) 28%, transparent); }
+.tab-title { font-size: 13.5px; }
+.tab-domain { font-size: 11px; }
+.favicon-letter { display: none; }
+input[type="checkbox"] { width: 16px; height: 16px; }
+.flag { border-radius: 999px; padding: 1px 7px; font: 500 10.5px/14px var(--font-mono); }
+.jump-btn { font-family: var(--font-sans); font-size: 13px; }
+
+/* The dock: kind of note as chips, then one big button, always in reach. */
+.run-dock { bottom: -18px; margin: 0 calc(-1 * var(--gutter)); padding: 12px var(--gutter) 18px; gap: 8px;
+  border-top: 1px solid var(--border-hairline); background: color-mix(in srgb, var(--bg-primary) 94%, transparent); }
+.run-dock.is-stuck { box-shadow: none; padding-top: 12px; }
+.has-output .run-dock { position: static; }
+.format-grid { display: flex; gap: 6px; border: 0; border-radius: 0; overflow-x: auto; }
+.format-opt { flex: none; border: 1px solid var(--border-control); border-radius: 999px; padding: 6px 12px; font-size: 12.5px; white-space: nowrap; }
+.format-opt:nth-child(2n), .format-opt:nth-child(n+3) { border-right: 1px solid var(--border-control); border-bottom: 1px solid var(--border-control); }
+.format-opt:hover { background: var(--bg-elevated); }
+.format-opt:has(input:checked) { border-color: var(--accent-signal); background: color-mix(in srgb, var(--accent-signal) 18%, transparent); box-shadow: none; font-weight: 600; }
+.format-opt:has(input:checked) span::before { display: none; }
+.format-opt:has(input:focus-visible) { outline-offset: 2px; }
+.btn-run { border-radius: 10px; padding: 13px 14px; font-size: 14px; font-weight: 700; letter-spacing: 0; }
+.btn-run:disabled { background: var(--bg-elevated); color: var(--ink-primary); border: 1px solid var(--border-hairline); }
+.workload { font-size: 12px; font-weight: 500; letter-spacing: 0; }
+
+/* Buttons and status */
+.btn { border-radius: 999px; padding: 8px 14px; }
+.btn-small { padding: 6px 12px; font-size: 12px; }
+.status-line { font-weight: 500; color: var(--ink-muted); }
+
+/* Notes read like a document. Headings are styled here; the Markdown itself is unchanged. */
+.md h1, .md h2, .md h3 { font-family: var(--font-sans); letter-spacing: 0; border-left: 3px solid var(--accent-signal); padding-left: 9px; }
+.md p, .md li { font-size: 14px; line-height: 1.6; }
+.empty { background: var(--bg-elevated); border-radius: 12px; padding: 14px 16px; }
+.empty .steps li .mono { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent-signal); color: var(--accent-ink); font-weight: 700; margin-right: 6px; }
+.tray-list > li { background: var(--bg-elevated); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; border: 0; }
+
+/* Drawers: Closed tabs and Settings as cards; the first-run screen in Archivo. */
+.drawer-head, .modal-head { border-bottom: 1px solid var(--border-hairline); }
+.drawer-title { font-size: 15px; font-weight: 700; }
+.archive-item { margin: 8px var(--gutter); padding: 12px 14px; background: var(--bg-elevated); border: 1px solid var(--border-hairline); border-radius: 10px; }
+.archive-head { font: 500 11px/1.4 var(--font-mono); text-transform: none; letter-spacing: 0; }
+.archive-title { font-size: 14px; }
+.group { border-bottom: 0; background: var(--bg-elevated); border-radius: 10px; padding: 12px 14px; margin: 8px 0; }
+.group-title { font-size: 14px; font-weight: 700; }
+.welcome-title { font: 700 26px/1.15 var(--font-sans); font-stretch: 105%; }
+.welcome-foot { border-top: 1px solid var(--border-hairline); }
+.export-bar { border-top-color: var(--border-hairline); }

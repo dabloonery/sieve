@@ -17,19 +17,19 @@
       </div>
       <button type="button" class="conn-pill" id="connPill" title="Click to change the AI provider">
         <span class="conn-dot" aria-hidden="true"></span>
-        <span id="connText">CHECKING</span>
+        <span id="connText">Checking</span>
       </button>
-      <button type="button" class="tool" id="openSessions" aria-controls="sessionsDrawer" aria-expanded="false" title="Tabs you saved and closed. Reopen them from here.">CLOSED<span class="tool-count" id="sessionsCount"></span></button>
-      <button type="button" class="tool" id="openSettings" aria-controls="settingsDrawer" aria-expanded="false">SETTINGS</button>
+      <button type="button" class="tool" id="openSessions" aria-controls="sessionsDrawer" aria-expanded="false" title="Tabs you saved and closed. Reopen them from here.">Closed<span class="tool-count" id="sessionsCount"></span></button>
+      <button type="button" class="tool" id="openSettings" aria-controls="settingsDrawer" aria-expanded="false">Settings</button>
     </header>
 
     <div class="scroll" id="scroll">
       <!-- 01: open tabs -->
       <section class="block" id="tabsPanel" aria-labelledby="tabsTitle">
         <div class="block-head">
-          <span class="block-title" id="tabsTitle"><button type="button" class="block-fold" id="tabsFold" aria-expanded="true" aria-controls="tabsBody" title="Fold the tab list"><span class="block-num">01</span>OPEN TABS<span class="fold-mark" id="tabsFoldMark" aria-hidden="true">-</span></button></span>
-          <span class="counter" id="tabsCount">0 SELECTED</span>
-          <button type="button" class="link-btn" id="selectAll">SELECT ALL</button>
+          <span class="block-title" id="tabsTitle"><button type="button" class="block-fold" id="tabsFold" aria-expanded="true" aria-controls="tabsBody" title="Fold the tab list">Open tabs<span class="fold-mark" id="tabsFoldMark" aria-hidden="true">-</span></button></span>
+          <span class="counter" id="tabsCount">0 selected</span>
+          <button type="button" class="link-btn" id="selectAll">Select all</button>
         </div>
         <div id="tabsBody">
           <div class="tab-find" id="tabFindWrap" hidden>
@@ -42,25 +42,25 @@
         </div>
         <div class="tabs-summary" id="tabsSummary" hidden>
           <p id="tabsSummaryText"></p>
-          <button type="button" class="link-btn link-btn-left" id="tabsShowAll">SHOW ALL TABS</button>
+          <button type="button" class="link-btn link-btn-left" id="tabsShowAll">Show all tabs</button>
         </div>
       </section>
 
-      <!-- One main button; the kind of note and "write without closing" sit under More options. -->
+      <!-- The kind of note (chips) and one main button sit in the dock; "write without closing" sits under More options. -->
       <div class="run-block run-dock" id="runDock">
-        <button type="button" class="btn btn-run" id="closeTabsBtn"><span id="closeTabsLabel">TICK A TAB TO START</span></button>
+        <span class="sr-only" id="formatTitle">Kind of note</span>
+        <div class="format-grid" role="radiogroup" aria-labelledby="formatTitle">
+          <label class="format-opt"><input type="radio" name="outputMode" value="synthesis"><span>Compare</span></label>
+          <label class="format-opt"><input type="radio" name="outputMode" value="actions"><span>Checklist</span></label>
+          <label class="format-opt"><input type="radio" name="outputMode" value="claims"><span>Claims table</span></label>
+          <label class="format-opt"><input type="radio" name="outputMode" value="dump"><span>Links &amp; quotes</span></label>
+        </div>
+        <button type="button" class="btn btn-run" id="closeTabsBtn"><span id="closeTabsLabel">Tick a tab to start</span></button>
         <p class="workload" id="workload" aria-live="polite"></p>
-        <button type="button" class="link-btn link-btn-left more-toggle" id="moreToggle" aria-expanded="false" aria-controls="morePanel">MORE OPTIONS<span class="fold-mark" id="moreMark" aria-hidden="true">+</span></button>
+        <button type="button" class="link-btn link-btn-left more-toggle" id="moreToggle" aria-expanded="false" aria-controls="morePanel">More options<span class="fold-mark" id="moreMark" aria-hidden="true">+</span></button>
         <div class="more-panel" id="morePanel" hidden>
-          <span class="more-title" id="formatTitle">KIND OF NOTE</span>
-          <div class="format-grid" role="radiogroup" aria-labelledby="formatTitle">
-            <label class="format-opt"><input type="radio" name="outputMode" value="synthesis"><span>Compare</span></label>
-            <label class="format-opt"><input type="radio" name="outputMode" value="actions"><span>Action &amp; Deadline Checklist</span></label>
-            <label class="format-opt"><input type="radio" name="outputMode" value="claims"><span>Claims &amp; Citations Table</span></label>
-            <label class="format-opt"><input type="radio" name="outputMode" value="dump"><span>Links &amp; Quotes Only</span></label>
-          </div>
           <p class="format-desc" id="formatDesc"></p>
-          <button type="button" class="btn" id="runBtn" title="Shortcut: Ctrl+Enter (Cmd+Enter on Mac)">WRITE THE NOTE, KEEP THE TABS</button>
+          <button type="button" class="btn" id="runBtn" title="Shortcut: Ctrl+Enter (Cmd+Enter on Mac)">Write the note, keep the tabs</button>
         </div>
       </div>
       <div class="status is-idle" id="statusBlock" role="status">
@@ -73,7 +73,7 @@
 
       <details class="block notes" id="notesPanel" hidden>
         <summary>
-          <span class="block-title">NOTES FROM EACH TAB</span>
+          <span class="block-title">Notes from each tab</span>
           <span class="counter" id="notesCount">0</span>
         </summary>
         <ol class="notes-list" id="notesList"></ol>
@@ -82,8 +82,8 @@
       <main class="output" id="output" aria-live="polite" aria-busy="false">
         <div class="empty" id="emptyState">
           <div class="empty-head">
-            <p class="empty-kicker">HOW IT WORKS</p>
-            <button type="button" class="link-btn" id="hideHowItWorks">GOT IT</button>
+            <p class="empty-kicker">How it works</p>
+            <button type="button" class="link-btn" id="hideHowItWorks">Got it</button>
           </div>
           <ol class="steps">
             <li><span class="mono">1</span> Tick the tabs you are done with.</li>
@@ -98,7 +98,7 @@
         </div>
         <div class="error-wrap" id="errorWrap" hidden>
           <div class="error-box" id="errorBox" role="alert"></div>
-          <button type="button" class="btn btn-small" id="errorAction" hidden>OPEN SETTINGS</button>
+          <button type="button" class="btn btn-small" id="errorAction" hidden>Open settings</button>
         </div>
         <div class="md" id="markdown"></div>
         <ol class="sources" id="sourcesList" aria-label="Sources" hidden></ol>
@@ -107,9 +107,9 @@
       <!-- saved quotes: shown once there is one -->
       <section class="block" id="trayPanel" aria-labelledby="trayTitle" hidden>
         <div class="block-head">
-          <span class="block-title" id="trayTitle">SAVED QUOTES</span>
-          <span class="counter" id="trayCount">0 SAVED</span>
-          <button type="button" class="link-btn" id="clearTray" hidden>CLEAR</button>
+          <span class="block-title" id="trayTitle">Saved quotes</span>
+          <span class="counter" id="trayCount">0 saved</span>
+          <button type="button" class="link-btn" id="clearTray" hidden>Clear</button>
         </div>
         <p class="block-empty" id="trayEmpty">Highlight text on any page and press <kbd>Alt+S</kbd> to collect quotes across tabs.</p>
         <ul class="tray-list" id="trayList" aria-label="Saved quotes" hidden></ul>
@@ -119,12 +119,12 @@
 
     <footer class="export-bar" id="exportBar" aria-label="Copy or send the note" hidden>
       <div class="export-row" id="exportRow">
-        <button type="button" class="btn" id="copyBtn" title="Copies the note with its formatting and links, ready to paste into Google Docs, Word, Notion or an email. Markdown apps get Markdown.">COPY</button>
+        <button type="button" class="btn" id="copyBtn" title="Copies the note with its formatting and links, ready to paste into Google Docs, Word, Notion or an email. Markdown apps get Markdown.">Copy</button>
         <button type="button" class="btn" id="pdfBtn" title="Opens the print dialog. Choose Save as PDF to keep a copy.">PDF</button>
-        <button type="button" class="btn" id="downloadBtn" title="Downloads the note as a Markdown (.md) file.">.MD FILE</button>
-        <button type="button" class="btn" id="obsidianBtn" title="Creates a new note in Obsidian." hidden>OBSIDIAN</button>
-        <button type="button" class="btn" id="zoteroBtn" title="Adds the note's papers and pages to the collection you have open in Zotero. If Zotero isn't open, saves a .ris file instead." hidden>ZOTERO</button>
-        <button type="button" class="btn" id="archiveBtn" title="Saves each page in the note to the Wayback Machine and adds a link to the archived copy." hidden>ARCHIVE</button>
+        <button type="button" class="btn" id="downloadBtn" title="Downloads the note as a Markdown (.md) file.">.md file</button>
+        <button type="button" class="btn" id="obsidianBtn" title="Creates a new note in Obsidian." hidden>Obsidian</button>
+        <button type="button" class="btn" id="zoteroBtn" title="Adds the note's papers and pages to the collection you have open in Zotero. If Zotero isn't open, saves a .ris file instead." hidden>Zotero</button>
+        <button type="button" class="btn" id="archiveBtn" title="Saves each page in the note to the Wayback Machine and adds a link to the archived copy." hidden>Archive</button>
       </div>
     </footer>
   </div>
@@ -137,7 +137,7 @@
       <p class="welcome-lede">Sieve writes a short note of the tabs you've been keeping open, then closes them. You can bring any set back from Closed tabs.</p>
 
       <div class="block">
-        <div class="block-head"><span class="block-title" id="startTitle">HOW DO YOU WANT TO START?</span></div>
+        <div class="block-head"><span class="block-title" id="startTitle">How do you want to start?</span></div>
         <div class="choice-list" role="radiogroup" aria-labelledby="startTitle">
           <label class="choice">
             <input type="radio" name="startWith" value="ollama">
@@ -160,7 +160,7 @@
       <p class="hint" id="welcomeHint">Checking what is available on this computer...</p>
     </div>
     <div class="welcome-foot">
-      <button type="button" class="btn btn-run" id="welcomeStart" disabled>START USING SIEVE</button>
+      <button type="button" class="btn btn-run" id="welcomeStart" disabled>Start using Sieve</button>
     </div>
   </section>
 
@@ -169,8 +169,8 @@
   <!-- Settings drawer -->
   <aside class="drawer" id="settingsDrawer" aria-label="Settings" hidden>
     <div class="drawer-head">
-      <span class="drawer-title">SETTINGS</span>
-      <button type="button" class="btn btn-ghost" data-close-drawer>CLOSE</button>
+      <span class="drawer-title">Settings</span>
+      <button type="button" class="btn btn-ghost" data-close-drawer>Close</button>
     </div>
 
     <div class="drawer-body">
@@ -189,7 +189,7 @@
             <label for="ollamaModelSelect">Model</label>
             <div class="row">
               <select id="ollamaModelSelect" data-setting="ollamaModel"></select>
-              <button type="button" class="btn btn-small" id="refreshModels">REFRESH</button>
+              <button type="button" class="btn btn-small" id="refreshModels">Refresh</button>
             </div>
           </div>
           <p class="hint mono" id="ollamaStatus">Not checked yet.</p>
@@ -198,8 +198,8 @@
         <div class="sub" data-provider-panel="builtin">
           <p class="hint">Runs a small model inside Chrome on this device. Long pages are shortened to fit.</p>
           <div class="row">
-            <button type="button" class="btn btn-small" id="checkBuiltin">CHECK</button>
-            <button type="button" class="btn btn-small" id="prepareBuiltin">DOWNLOAD MODEL</button>
+            <button type="button" class="btn btn-small" id="checkBuiltin">Check</button>
+            <button type="button" class="btn btn-small" id="prepareBuiltin">Download model</button>
           </div>
           <p class="hint mono" id="builtinStatus">Not checked yet.</p>
         </div>
@@ -208,10 +208,10 @@
           <div class="field">
             <span id="serverPresetTitle">Fill in the usual address for</span>
             <div class="row" role="group" aria-labelledby="serverPresetTitle">
-              <button type="button" class="btn btn-small" data-server-preset="llamacpp" aria-pressed="false">LLAMA.CPP</button>
-              <button type="button" class="btn btn-small" data-server-preset="lmstudio" aria-pressed="false">LM STUDIO</button>
-              <button type="button" class="btn btn-small" data-server-preset="vllm" aria-pressed="false">VLLM</button>
-              <button type="button" class="btn btn-small" data-server-preset="openrouter" aria-pressed="false">OPENROUTER</button>
+              <button type="button" class="btn btn-small" data-server-preset="llamacpp" aria-pressed="false">llama.cpp</button>
+              <button type="button" class="btn btn-small" data-server-preset="lmstudio" aria-pressed="false">LM Studio</button>
+              <button type="button" class="btn btn-small" data-server-preset="vllm" aria-pressed="false">vLLM</button>
+              <button type="button" class="btn btn-small" data-server-preset="openrouter" aria-pressed="false">OpenRouter</button>
             </div>
           </div>
           <label class="field">
@@ -227,7 +227,7 @@
             <div class="row">
               <input type="text" id="openaiModelInput" list="openaiModelList" data-setting="openaiModel" placeholder="Press REFRESH to list your server's models" spellcheck="false" autocomplete="off">
               <datalist id="openaiModelList"></datalist>
-              <button type="button" class="btn btn-small" id="refreshServerModels">REFRESH</button>
+              <button type="button" class="btn btn-small" id="refreshServerModels">Refresh</button>
             </div>
           </div>
           <p class="hint mono" id="serverStatus">Not checked yet.</p>
@@ -284,7 +284,7 @@
           <span>Longest input for Ollama (tokens)</span>
           <input type="number" data-setting="ollamaNumCtx" min="2048" max="131072" step="1024">
         </label>
-        <button type="button" class="link-btn link-btn-left" id="showWelcome">SHOW THE WELCOME AND HOW IT WORKS AGAIN</button>
+        <button type="button" class="link-btn link-btn-left" id="showWelcome">Show the welcome and how it works again</button>
       </details>
 
       <details class="group group-fold" id="promptsGroup">
@@ -304,15 +304,15 @@
             <textarea id="promptText" rows="5" maxlength="1500" placeholder="Example: Write in German and keep every bullet under 15 words."></textarea>
           </label>
           <div class="row">
-            <button type="button" class="btn btn-small btn-primary" id="promptSave">SAVE</button>
-            <button type="button" class="btn btn-small" id="promptReset">CLEAR</button>
+            <button type="button" class="btn btn-small btn-primary" id="promptSave">Save</button>
+            <button type="button" class="btn btn-small" id="promptReset">Clear</button>
             <span class="hint mono" id="promptState"></span>
           </div>
         </div>
       </details>
 
       <section class="group">
-        <button type="button" class="link-btn link-btn-left" id="openAbout">ABOUT SIEVE</button>
+        <button type="button" class="link-btn link-btn-left" id="openAbout">About Sieve</button>
       </section>
     </div>
   </aside>
@@ -320,8 +320,8 @@
   <!-- Closed sessions drawer -->
   <aside class="drawer" id="sessionsDrawer" aria-label="Closed tabs" hidden>
     <div class="drawer-head">
-      <span class="drawer-title">CLOSED TABS</span>
-      <button type="button" class="btn btn-ghost" data-close-drawer>CLOSE</button>
+      <span class="drawer-title">Closed tabs</span>
+      <button type="button" class="btn btn-ghost" data-close-drawer>Close</button>
     </div>
     <div class="drawer-body drawer-body-flush">
       <p class="drawer-intro">Every time you save a note and close tabs, the note and the list of tabs land here. Restore puts the tabs back. The last 25 are kept.</p>
@@ -338,8 +338,8 @@
   <dialog class="modal" id="aboutModal" aria-labelledby="aboutTitle">
     <div class="modal-inner">
       <div class="modal-head">
-        <span class="drawer-title" id="aboutTitle">ABOUT</span>
-        <button type="button" class="btn btn-ghost" id="closeAbout">CLOSE</button>
+        <span class="drawer-title" id="aboutTitle">About</span>
+        <button type="button" class="btn btn-ghost" id="closeAbout">Close</button>
       </div>
       <div>
         <p class="about-name">SIEVE</p>

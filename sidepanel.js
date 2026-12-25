@@ -416,26 +416,26 @@ function renderConnection() {
   let text;
   let kind;
   if (c === 'checking') {
-    text = 'CHECKING';
+    text = 'Checking';
     kind = 'checking';
   } else if (s.provider === 'ollama') {
-    text = c === 'ready' ? 'OLLAMA // READY' : (c === 'no-models' ? 'OLLAMA // NO MODELS' : 'OLLAMA // OFF');
+    text = c === 'ready' ? 'Ollama ready' : (c === 'no-models' ? 'Ollama: no models' : 'Ollama off');
     kind = c === 'ready' ? 'ok' : 'off';
   } else if (s.provider === 'builtin') {
-    text = { ready: 'CHROME AI // READY', downloadable: 'CHROME AI // NOT DOWNLOADED', downloading: 'CHROME AI // DOWNLOADING' }[c] || 'CHROME AI // UNAVAILABLE';
+    text = { ready: 'Chrome AI ready', downloadable: 'Chrome AI not downloaded', downloading: 'Chrome AI downloading' }[c] || 'Chrome AI unavailable';
     kind = c === 'ready' ? 'ok' : 'off';
   } else {
     const preset = serverPresetFor(s.openaiBaseUrl);
-    const name = preset ? preset.name.toUpperCase() : 'SERVER';
-    text = c === 'ready' ? `${name} // READY` : (c === 'error' ? `${name} // NOT ANSWERING` : `${name} // NOT SET UP`);
+    const name = preset ? preset.name : 'Server';
+    text = c === 'ready' ? `${name} ready` : (c === 'error' ? `${name} not answering` : `${name} not set up`);
     kind = c === 'ready' ? 'ok' : 'off';
   }
   if (s.outputMode === 'dump' && kind !== 'ok' && c !== 'checking') {
-    text = 'NO AI NEEDED';
+    text = 'No AI needed';
     kind = '';
   } else if (s.noAi && kind !== 'ok' && c !== 'checking') {
     // Someone who chose "No AI for now" never set up Ollama: don't name it.
-    text = 'NO AI SET UP';
+    text = 'No AI set up';
     kind = '';
   }
   els.connPill.className = `conn-pill ${kind}`;
@@ -464,7 +464,7 @@ function renderPromptEditor() {
   const mode = els.promptMode.value || 'synthesis';
   const custom = typeof state.customPrompts[mode] === 'string' ? state.customPrompts[mode].trim() : '';
   els.promptText.value = custom;
-  els.promptState.textContent = custom ? 'IN USE' : 'NONE SAVED';
+  els.promptState.textContent = custom ? 'In use' : 'None saved';
   els.promptReset.disabled = !custom;
 }
 
@@ -477,7 +477,7 @@ async function savePrompt() {
   state.customPrompts = next;
   await storageSet({ customInstructions: next });
   renderPromptEditor();
-  flashButton(els.promptSave, 'SAVED');
+  flashButton(els.promptSave, 'Saved');
 }
 
 async function resetPrompt() {
@@ -486,7 +486,7 @@ async function resetPrompt() {
   state.customPrompts = next;
   await storageSet({ customInstructions: next });
   renderPromptEditor();
-  flashButton(els.promptReset, 'CLEARED');
+  flashButton(els.promptReset, 'Cleared');
 }
 
 /* =========================================================================
@@ -709,16 +709,16 @@ function makeTabItem(tab, { asleepFlag = true } = {}) {
   const end = document.createElement('span');
   end.className = 'tab-end';
   const status = state.tabStatus.get(tab.id);
-  if (tab.active) end.appendChild(makeFlag('VIEWING', 'flag-here', 'The tab you are looking at now.'));
-  if (status && status.kind === 'waking') end.appendChild(makeFlag('WAKING', 'flag-busy'));
-  else if (status && status.kind === 'limited') end.appendChild(makeFlag('TITLE ONLY', 'flag-warn', status.reason));
-  else if (tab.discarded && asleepFlag) end.appendChild(makeFlag('ASLEEP', '', 'Sieve wakes this tab in the background when it needs to read it.'));
-  if (tab.pinned) end.appendChild(makeFlag('PINNED'));
+  if (tab.active) end.appendChild(makeFlag('Viewing', 'flag-here', 'The tab you are looking at now.'));
+  if (status && status.kind === 'waking') end.appendChild(makeFlag('Waking', 'flag-busy'));
+  else if (status && status.kind === 'limited') end.appendChild(makeFlag('Title only', 'flag-warn', status.reason));
+  else if (tab.discarded && asleepFlag) end.appendChild(makeFlag('Asleep', '', 'Sieve wakes this tab in the background when it needs to read it.'));
+  if (tab.pinned) end.appendChild(makeFlag('Pinned'));
 
   const jump = document.createElement('button');
   jump.type = 'button';
   jump.className = 'jump-btn';
-  jump.textContent = '[↗]';
+  jump.textContent = '↗';
   jump.title = 'Go to this tab';
   jump.setAttribute('aria-label', `Go to ${tab.title || url}`);
   jump.dataset.jumpTabId = String(tab.id);
@@ -852,7 +852,7 @@ function renderTabsSummary() {
     : ticked.length === state.tabs.length && ticked.length > 2
     ? `All ${ticked.length} tabs ticked.`
     : `Ticked: ${names.join(', ')}${more > 0 ? ` and ${more} more` : ''}.`;
-  els.tabsShowAll.textContent = `SHOW ALL ${plural(state.tabs.length, 'TAB')}`;
+  els.tabsShowAll.textContent = `Show all ${plural(state.tabs.length, 'tab')}`;
 }
 
 function setTabStatus(tabId, kind, reason = '') {
@@ -872,12 +872,12 @@ function makeFlag(text, extraClass = '', title = '') {
 function updateTabCounts() {
   const total = state.tabs.length;
   const n = checkedTabs().length;
-  els.tabsCount.textContent = `${n} SELECTED`;
+  els.tabsCount.textContent = `${n} selected`;
   els.tabsCount.title = `${n} of ${total} tabs selected`;
   const q = findQuery();
   const shownTabs = selectScope();
   const all = shownTabs.length > 0 && shownTabs.every((t) => state.checked.has(t.id));
-  els.selectAll.textContent = all ? (q ? 'CLEAR SHOWN' : 'CLEAR') : (q ? 'SELECT SHOWN' : 'SELECT ALL');
+  els.selectAll.textContent = all ? (q ? 'Clear shown' : 'Clear') : (q ? 'Select shown' : 'Select all');
   els.selectAll.dataset.mode = all ? 'clear' : 'all';
   els.selectAll.hidden = total < 2;
   els.tabList.querySelectorAll('.tab-row').forEach((row) => {
@@ -974,7 +974,7 @@ function renderTray({ freshIds = [] } = {}) {
     list.appendChild(li);
   }
   const count = state.tray.length;
-  els.trayCount.textContent = `${count} SAVED`;
+  els.trayCount.textContent = `${count} saved`;
   els.trayEmpty.hidden = count > 0;
   els.trayList.hidden = count === 0;
   els.clearTray.hidden = count === 0;
@@ -1006,8 +1006,8 @@ function planRun() {
 function renderRunButton() {
   const total = Math.max(1, state.runTotal);
   const step = Math.min(total, Math.max(1, state.runStep));
-  const where = total > 1 ? (step < total ? `TAB ${step} OF ${total - 1}` : 'LAST STEP') : '';
-  els.closeTabsLabel.textContent = `WRITING THE NOTE${where ? ` (${where})` : ''}... ESC TO STOP`;
+  const where = total > 1 ? (step < total ? `tab ${step} of ${total - 1}` : 'Last step') : '';
+  els.closeTabsLabel.textContent = `Writing the note${where ? ` (${where})` : ''}... Esc to stop`;
   els.closeTabsBtn.title = 'Press, or press Esc, to stop. Nothing is closed until the note is done.';
 }
 
@@ -1104,8 +1104,8 @@ function updateRunControls() {
   els.closeTabsBtn.classList.remove('is-running');
   const { covered, writes } = closePlan(plan);
   els.closeTabsLabel.textContent = !n
-    ? 'TICK A TAB TO START'
-    : `${covered || writes ? 'SAVE NOTE' : 'SAVE LINKS'} & CLOSE ${plural(n, 'TAB')}`;
+    ? 'Tick a tab to start'
+    : `${covered || writes ? 'Save note' : 'Save links'} & close ${plural(n, 'tab')}`;
   els.closeTabsBtn.disabled = n === 0;
   els.closeTabsBtn.title = covered
     ? 'Saves the note on screen in Closed tabs, then closes the tabs.'
@@ -1117,18 +1117,18 @@ function updateRunControls() {
   if (n && covered) line = 'Saves the note on screen.';
   else if (n && writes) line = `${MODES[plan.mode].label} note • ${estimateWorkload(plan, { counts: false, where: false })}`;
   else if (n && noAiForMode(plan.mode)) line = 'No AI is set up, so the note lists the links and quotes. Settings has free AI options.';
-  else if (n) line = `Links & Quotes • ${estimateWorkload(plan, { counts: false })}`;
+  else if (n) line = estimateWorkload(plan, { counts: false });
   els.workload.textContent = line;
   els.workload.title = n && writes ? estimateWorkload(plan) : '';
   els.workload.hidden = !line;
 
   // Under More options: write the note and keep the tabs open.
   if (noAiForMode(plan.mode) && (n > 0 || q > 0)) {
-    els.runBtn.textContent = 'SET UP AI FIRST';
+    els.runBtn.textContent = 'Set up AI first';
     els.runBtn.disabled = false;
     els.runBtn.title = 'Opens Settings, where you can pick an AI.';
   } else {
-    els.runBtn.textContent = n > 0 || !q ? 'WRITE THE NOTE, KEEP THE TABS' : `WRITE A NOTE OF ${plural(q, 'QUOTE')}`;
+    els.runBtn.textContent = n > 0 || !q ? 'Write the note, keep the tabs' : `Write a note of ${plural(q, 'quote')}`;
     els.runBtn.disabled = n === 0 && q === 0;
     els.runBtn.title = 'Shortcut: Ctrl+Enter (Cmd+Enter on Mac)';
   }
@@ -1508,7 +1508,7 @@ function showAccessNotice() {
       'Chrome needs your OK before Sieve can read a page.',
       'Allow it once and Sieve can read any tab you tick. Pages are read on this computer and only go to the AI provider you picked.'
     ],
-    actionLabel: 'ALLOW READING TABS',
+    actionLabel: 'Allow reading tabs',
     action: 'grant-all'
   };
 }
@@ -2745,6 +2745,8 @@ function renderOutput() {
   // A note shows only once it is finished (see runSieve).
   renderResultBody(state.running ? '' : md, state.result.refs);
   updateExportButtons();
+  // While a note is showing, the dock stops floating so it doesn't cover the note's end.
+  els.app?.classList.toggle('has-output', Boolean(md.trim()) && !state.running);
 }
 
 // Citation tags become small numbered chips on screen (tables get the full
@@ -2892,7 +2894,7 @@ function showOllamaOfflineNotice() {
       "Ollama isn't running on this computer.",
       'Open the Ollama app if you have it (or run `ollama serve`). If not, it is a free download from ollama.com. Links & Quotes Only works without AI.'
     ],
-    actionLabel: 'SWITCH TO LINKS & QUOTES ONLY',
+    actionLabel: 'Switch to links & quotes only',
     action: 'use-dump'
   };
   state.connection = 'offline';
@@ -2918,7 +2920,7 @@ function renderNotes() {
     title.title = note.url;
     const st = document.createElement('span');
     st.className = 'note-state';
-    st.textContent = { pending: 'WAITING', working: 'READING', done: `${wordCount(note.text)} WORDS`, skipped: 'SKIPPED', limited: 'TITLE ONLY' }[note.status];
+    st.textContent = { pending: 'Waiting', working: 'Reading', done: `${wordCount(note.text)} words`, skipped: 'Skipped', limited: 'Title only' }[note.status];
     head.append(idx, title, st);
     li.appendChild(head);
     if (note.text) {
@@ -2991,7 +2993,7 @@ async function runSieve() {
       }
       if (dump.asleep) lines.push(`${plural(dump.asleep, 'tab')} ${dump.asleep === 1 ? 'was' : 'were'} asleep, so only ${dump.asleep === 1 ? 'its title is' : 'their titles are'} listed.`);
       if (lines.length) {
-        state.notice = dump.noAccess ? { lines, actionLabel: 'ALLOW READING TABS', action: 'grant-all' } : { lines };
+        state.notice = dump.noAccess ? { lines, actionLabel: 'Allow reading tabs', action: 'grant-all' } : { lines };
       }
       const skipped = dump.noAccess + dump.asleep;
       setStatus(`Done: ${plural(tabs.length, 'tab')}${tray.length ? ` and ${plural(tray.length, 'quote')}` : ''}.${skipped ? ` Page details skipped for ${skipped}.` : ''}${paperStatusNote(dump.look)}`, 'ok');
@@ -3598,14 +3600,14 @@ async function sendNoteToZotero() {
   els.zoteroBtn.disabled = true;
   try {
     const n = await sendToZotero(items);
-    flashButton(els.zoteroBtn, 'SENT \u2713');
+    flashButton(els.zoteroBtn, 'Sent \u2713');
     toast(`Sent ${plural(n, 'item')} to Zotero, into the collection you have open there.`);
   } catch (err) {
     if (err && err.code === 'ZOTERO_OFFLINE') {
       downloadRis(items, exportFilename().replace(/\.md$/, '.ris'));
       toast("Zotero isn't open, so Sieve saved a .ris file instead. Open it in Zotero, or start Zotero and press ZOTERO again.", 6000);
     } else {
-      flashButton(els.zoteroBtn, 'FAILED', false);
+      flashButton(els.zoteroBtn, 'Failed', false);
       toast(err && err.message ? err.message : "Zotero didn't take the items.", 5000);
     }
   } finally {
@@ -3726,13 +3728,13 @@ async function saveBriefAndClose(tabsArg) {
       lines: [generated === 'other'
         ? `Closed ${plural(ids.length, 'tab')}. The note on screen was made from other tabs, so the links and quotes of these tabs are saved in Closed tabs instead.${exportNote}`
         : `Closed ${plural(ids.length, 'tab')}. The ${generated ? 'links and quotes are' : 'note is'} saved in Closed tabs.${exportNote}`],
-      actionLabel: `REOPEN ${plural(ids.length, 'TAB')}`,
+      actionLabel: `Reopen ${plural(ids.length, 'tab')}`,
       action: 'undo-close'
     };
     renderOutput();
     els.output.scrollIntoView({ block: 'start' });
     setStatus('Ready');
-    flashButton(els.closeTabsBtn, `SAVED & CLOSED ${plural(ids.length, 'TAB')} \u2713`);
+    flashButton(els.closeTabsBtn, `Saved & closed ${plural(ids.length, 'tab')} \u2713`);
   } catch (err) {
     console.error('[Sieve]', err);
     setStatus(`Could not finish: ${err.message}`, 'error');
@@ -3797,7 +3799,7 @@ function renderArchive() {
     head.className = 'archive-head';
     const count = document.createElement('span');
     count.className = 'archive-kind';
-    count.textContent = `${plural(s.tabs.length, 'TAB')} / ${(MODES[s.mode]?.label || 'Note').toUpperCase()}`;
+    count.textContent = `${plural(s.tabs.length, 'tab')} / ${(MODES[s.mode]?.label || 'Note')}`;
     const date = document.createElement('span');
     date.className = 'archive-date';
     date.textContent = formatShortDate(s.date);
@@ -3820,8 +3822,8 @@ function renderArchive() {
     const actions = document.createElement('div');
     actions.className = 'archive-actions';
     actions.append(
-      archiveButton(`RESTORE ${plural(s.tabs.length, 'TAB')}`, 'restore', s.id),
-      archiveButton('DELETE', 'delete', s.id)
+      archiveButton(`Restore ${plural(s.tabs.length, 'tab')}`, 'restore', s.id),
+      archiveButton('Delete', 'delete', s.id)
     );
 
     li.append(head, title, actions);
@@ -3845,7 +3847,7 @@ function renderArchive() {
       const brief = document.createElement('div');
       brief.className = 'archive-brief md';
       brief.innerHTML = renderMarkdown(stripFrontmatter(s.markdownBrief));
-      const copy = archiveButton('COPY NOTE', 'copy', s.id);
+      const copy = archiveButton('Copy note', 'copy', s.id);
       copy.classList.add('archive-copy');
       detail.append(copy, tabsList, brief);
       li.appendChild(detail);
@@ -3893,10 +3895,10 @@ async function handleArchiveAction(action, id, btn) {
     if (again) again.focus({ preventScroll: true });
   } else if (action === 'copy') {
     const ok = await copyBrief(session.markdownBrief);
-    flashButton(btn, ok ? 'COPIED \u2713' : 'COPY FAILED', ok);
+    flashButton(btn, ok ? 'Copied \u2713' : 'Copy failed', ok);
   } else if (action === 'restore') {
     const opened = await restoreSession(session);
-    flashButton(btn, opened === session.tabs.length ? `RESTORED \u2713` : `RESTORED ${opened} OF ${session.tabs.length}`, opened > 0);
+    flashButton(btn, opened === session.tabs.length ? `Restored \u2713` : `Restored ${opened} of ${session.tabs.length}`, opened > 0);
   } else if (action === 'delete') {
     const sessions = state.sessions.filter((s) => s.id !== id);
     state.openArchiveIds.delete(id);
@@ -3918,7 +3920,7 @@ let aboutOpener = null;
 
 function openAboutModal() {
   aboutOpener = document.activeElement;
-  els.aboutVersion.textContent = `VERSION ${chrome.runtime.getManifest().version}`;
+  els.aboutVersion.textContent = `Version ${chrome.runtime.getManifest().version}`;
   if (!els.aboutModal.open) els.aboutModal.showModal();
   els.closeAbout.focus();
 }
@@ -4670,19 +4672,19 @@ function bindEvents() {
   // Export bar: inline confirmations, no popups
   els.copyBtn.addEventListener('click', async () => {
     const ok = await copyBrief(buildExportMarkdown());
-    flashButton(els.copyBtn, ok ? 'COPIED \u2713' : 'COPY FAILED', ok);
+    flashButton(els.copyBtn, ok ? 'Copied \u2713' : 'Copy failed', ok);
   });
   els.pdfBtn.addEventListener('click', () => {
     const ok = saveBriefPdf(buildExportMarkdown(), exportFilename());
-    flashButton(els.pdfBtn, ok ? 'OPENED \u2713' : 'BLOCKED', ok);
+    flashButton(els.pdfBtn, ok ? 'Opened \u2713' : 'Blocked', ok);
   });
   els.downloadBtn.addEventListener('click', () => {
     downloadMarkdown(buildExportMarkdown(), exportFilename());
-    flashButton(els.downloadBtn, 'SAVED \u2713');
+    flashButton(els.downloadBtn, 'Saved \u2713');
   });
   els.obsidianBtn.addEventListener('click', async () => {
     await sendToObsidian(buildExportMarkdown(), state.result.meta?.title);
-    flashButton(els.obsidianBtn, 'SENT \u2713');
+    flashButton(els.obsidianBtn, 'Sent \u2713');
   });
   els.closeTabsBtn.addEventListener('click', saveNoteAndClose);
 
@@ -4775,7 +4777,7 @@ function bindEvents() {
   els.promptMode.addEventListener('change', renderPromptEditor);
   els.promptSave.addEventListener('click', () => savePrompt().catch((err) => { els.promptState.textContent = err.message; }));
   els.promptReset.addEventListener('click', () => resetPrompt().catch((err) => { els.promptState.textContent = err.message; }));
-  els.promptText.addEventListener('input', () => { els.promptState.textContent = 'NOT SAVED'; });
+  els.promptText.addEventListener('input', () => { els.promptState.textContent = 'Not saved'; });
 }
 
 function bindLiveListeners() {
