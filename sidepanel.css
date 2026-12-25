@@ -5,13 +5,15 @@
    Warm paper, hairline rules, monospace labels, 2px corners.
    No shadows, no gradients, no icons, no emoji. */
 
-/* Bundled fonts (fonts/, SIL OFL 1.1): Archivo for interface text, IBM Plex Mono for labels and the wordmark.
+/* Bundled fonts (fonts/, SIL OFL 1.1): Archivo for interface text, IBM Plex Mono for counts, sites and keys, and
+   Fraunces for the wordmark (the file holds only the letters of "Sieve").
    The same pair as Easement and dabloonery.com, so every dabloonery tool looks the same on every computer. */
 @font-face { font-family: "Archivo"; src: url("fonts/archivo-var.woff2") format("woff2"); font-weight: 400 800; font-stretch: 100% 125%; font-display: swap; }
 @font-face { font-family: "IBM Plex Mono"; src: url("fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "IBM Plex Mono"; src: url("fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
 @font-face { font-family: "IBM Plex Mono"; src: url("fonts/ibm-plex-mono-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
 @font-face { font-family: "IBM Plex Mono"; src: url("fonts/ibm-plex-mono-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Sieve Wordmark"; src: url("fonts/sieve-wordmark.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 
 :root {
   /* Dark by default (Graphite: warm pencil-grey, same hue family as the paper);
@@ -136,7 +138,7 @@ kbd {
 .brand { display: flex; align-items: center; gap: 8px; margin-right: auto; }
 /* The dabloonery header, shared with Tirekick and Easement: a 20px tile mark, 8px gap, then the wordmark. */
 .brand-mark { display: block; width: 20px; height: 20px; flex: none; }
-.wordmark { font: 700 14px/1 var(--font-mono); letter-spacing: 0.3em; }
+.wordmark { font: 700 19px/1 "Sieve Wordmark", Georgia, serif; letter-spacing: -0.01em; }
 .conn-pill {
   display: inline-flex;
   align-items: center;
@@ -714,7 +716,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-signal)
 }
 
 /* ---------- About window ---------- */
-.about-name { margin: 4px 0 0; font: 700 14px/1 var(--font-mono); letter-spacing: 0.3em; }
+.about-name { margin: 4px 0 0; font: 700 22px/1 "Sieve Wordmark", Georgia, serif; letter-spacing: -0.01em; }
 .about-version { margin: 0; font-size: 11px; color: var(--ink-muted); letter-spacing: 0.06em; }
 .about-line { margin: 0; font-size: 13.5px; }
 .about-privacy { margin: 0; padding-top: 10px; border-top: 1px solid var(--border-hairline); font-size: 12.5px; color: var(--ink-muted); }
@@ -747,7 +749,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-signal)
 
 /* =========================================================================
    Notebook (the redesign). Archivo and sentence case for everything you read
-   or press; IBM Plex Mono only for the wordmark, counts, sites and keys. Tab
+   or press; Fraunces for the wordmark; IBM Plex Mono only for counts, sites and keys. Tab
    groups are soft cards, the kind of note sits as chips in the dock above the
    one main button, and the dock steps aside while a note is showing. On screen
    only: how notes copy and export is unchanged.

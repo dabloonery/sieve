@@ -1,5 +1,6 @@
 Archivo: Copyright The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo).
 IBM Plex Mono: Copyright IBM Corp.
+Fraunces: Copyright 2020 The Fraunces Project Authors (https://github.com/undercasetype/Fraunces) (cut to the letters of the wordmark at one weight and renamed, sieve-wordmark.woff2).
 All are licensed under the SIL Open Font License, Version 1.1. Full text below.
 
 PREAMBLE
