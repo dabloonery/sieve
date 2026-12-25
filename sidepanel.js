@@ -965,7 +965,7 @@ function renderTray({ freshIds = [] } = {}) {
     const del = document.createElement('button');
     del.type = 'button';
     del.className = 'icon-btn';
-    del.textContent = '[x]';
+    del.textContent = '\u00d7';
     del.title = 'Delete this quote';
     del.setAttribute('aria-label', 'Delete this quote');
     del.dataset.trayId = String(item.id);
