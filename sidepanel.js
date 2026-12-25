@@ -2297,7 +2297,7 @@ async function readErrorInfo(res) {
 async function streamOllama(job, onDelta, signal) {
   const s = state.settings;
   const base = normalizeBase(s.ollamaUrl) || DEFAULT_SETTINGS.ollamaUrl;
-  if (!s.ollamaModel) throw new Error('No Ollama model is chosen. Open Settings and press REFRESH LIST.');
+  if (!s.ollamaModel) throw new Error('No Ollama model is chosen. Open Settings and press Refresh.');
   const maxCtx = Math.max(2048, Number(s.ollamaNumCtx) || DEFAULT_SETTINGS.ollamaNumCtx);
   const { user, numCtx, shortened } = ollamaRequestSize(job, maxCtx);
   if (shortened) state.runShortened = true;
@@ -2532,7 +2532,7 @@ async function createBuiltinSession(system, signal, onProgress, temperatureOverr
     } catch (err) {
       if (isAbortError(err)) throw err;
       if (err && err.name === 'NotAllowedError') {
-        throw new Error('Chrome needs you to start the model download. Open Settings, press DOWNLOAD MODEL, then try again.');
+        throw new Error('Chrome needs you to start the model download. Open Settings, press Download model, then try again.');
       }
       const minimal = { initialPrompts: options.initialPrompts };
       if (signal) minimal.signal = signal;
@@ -2913,7 +2913,7 @@ function renderNotes() {
     const head = document.createElement('div');
     head.className = 'note-head';
     const idx = document.createElement('span');
-    idx.textContent = String(note.index).padStart(2, '0');
+    idx.textContent = String(note.index);
     const title = document.createElement('span');
     title.className = 'note-title';
     title.textContent = note.title;
@@ -3091,7 +3091,7 @@ async function runSieve() {
         const look = state.settings.paperLookup ? await lookupPapers(paperSeeds, signal) : null;
         if (look && look.papers.size) state.result.markdown += papersSection(look.papers);
         state.result.items = resultItems(paperSeeds, look);
-        setStatus(`No tab could be read. Hover a TITLE ONLY tag to see why.${paperStatusNote(look)}`, 'error');
+        setStatus(`No tab could be read. Hover a Title only tag to see why.${paperStatusNote(look)}`, 'error');
         return;
       }
       setProgress(total / (total + 1));
@@ -3338,13 +3338,13 @@ function saveBriefPdf(fullMd, filename) {
     @page { margin: 18mm 16mm; }
     body { font: 11pt/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #181715; max-width: 720px; margin: 24px auto; padding: 0 16px; }
     h1 { font-size: 18pt; line-height: 1.25; margin: 0 0 14px; }
-    h2, h3, h4 { font: 600 9.5pt/1.3 "JetBrains Mono", "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; text-transform: uppercase; letter-spacing: 0.06em; margin: 20px 0 6px; padding-top: 8px; border-top: 1px solid #C8C2B6; }
+    h2, h3, h4 { font-size: 12pt; line-height: 1.3; font-weight: 700; margin: 20px 0 6px; padding-top: 8px; border-top: 1px solid #C8C2B6; }
     a { color: #181715; text-decoration-color: #857F74; }
     ul, ol { padding-left: 20px; } li { margin: 3px 0; }
-    blockquote { margin: 8px 0; padding-left: 10px; border-left: 2px solid #857F74; color: #4a4741; }
+    blockquote { margin: 8px 0; padding: 0 20px; color: #4a4741; }
     table { border-collapse: collapse; width: 100%; font-size: 9.5pt; margin: 8px 0; }
     th, td { border-bottom: 1px solid #C8C2B6; padding: 5px 6px; text-align: left; vertical-align: top; }
-    th { font: 600 8pt/1.3 ui-monospace, Menlo, Consolas, monospace; text-transform: uppercase; color: #64605A; }
+    th { font-weight: 600; color: #64605A; }
     tr { break-inside: avoid; }
     code { font-size: 9.5pt; }
   </style></head><body>${briefHtml(fullMd)}</body></html>`;
@@ -3539,7 +3539,7 @@ async function archiveSources() {
   const parts = [];
   if (got) parts.push(`Archived ${plural(got, 'page')}${reused ? ` (${reused} already had a recent copy)` : ''}.`);
   if (failed.length) parts.push(`Couldn't archive ${failed.join(', ')}.`);
-  if (stoppedBusy) parts.push('The Wayback Machine is busy, so Sieve stopped. Press ARCHIVE again in a few minutes for the rest.');
+  if (stoppedBusy) parts.push('The Wayback Machine is busy, so Sieve stopped. Press Archive again in a few minutes for the rest.');
   if (!parts.length) parts.push('Nothing was archived.');
   if (isCurrent()) setStatus(parts.join(' '), got && !failed.length && !stoppedBusy ? 'ok' : '');
 }
@@ -3605,7 +3605,7 @@ async function sendNoteToZotero() {
   } catch (err) {
     if (err && err.code === 'ZOTERO_OFFLINE') {
       downloadRis(items, exportFilename().replace(/\.md$/, '.ris'));
-      toast("Zotero isn't open, so Sieve saved a .ris file instead. Open it in Zotero, or start Zotero and press ZOTERO again.", 6000);
+      toast("Zotero isn't open, so Sieve saved a .ris file instead. Open it in Zotero, or start Zotero and press Zotero again.", 6000);
     } else {
       flashButton(els.zoteroBtn, 'Failed', false);
       toast(err && err.message ? err.message : "Zotero didn't take the items.", 5000);
@@ -4079,7 +4079,7 @@ async function refreshOllamaModels({ silent = false } = {}) {
   } catch (err) {
     const custom = customOllamaOrigin();
     let msg = err.message;
-    if (custom && !isOriginCovered(custom)) msg = `Sieve needs your OK to reach ${domainOf(base) || base}. Press REFRESH and allow it.`;
+    if (custom && !isOriginCovered(custom)) msg = `Sieve needs your OK to reach ${domainOf(base) || base}. Press Refresh and allow it.`;
     else if (err && (err.name === 'TimeoutError' || err instanceof TypeError)) msg = `Ollama isn't running at ${base}. If you have it, open the Ollama app. If not, it's a free download from ollama.com, or pick Chrome's built-in AI above.`;
     els.ollamaStatus.textContent = msg;
     els.ollamaStatus.className = 'hint mono error';
@@ -4143,7 +4143,7 @@ async function refreshServerModels({ silent = false } = {}) {
       // Without Chrome's OK, a server that doesn't allow other origins can't
       // be checked yet. That isn't a failure: Distill asks for the OK.
       if (!allowed) {
-        setServerStatus(`Press REFRESH and allow Sieve to reach ${where}.`);
+        setServerStatus(`Press Refresh and allow Sieve to reach ${where}.`);
         state.connection = s.openaiModel ? 'ready' : 'not-set';
         return;
       }
@@ -4180,7 +4180,7 @@ async function refreshServerModels({ silent = false } = {}) {
     if (!model) {
       setServerStatus(names.length
         ? `Connected. ${plural(names.length, 'model')} found. Pick one in Model name.`
-        : 'Connected, but no model is loaded. Load one in your server, then press REFRESH.', 'error');
+        : 'Connected, but no model is loaded. Load one in your server, then press Refresh.', 'error');
       state.connection = 'not-set';
     } else if (names.length && !names.includes(model)) {
       setServerStatus(`Connected. "${model}" isn't in the server's list of ${plural(names.length, 'model')}. Pick one from the list if the note fails.`);
@@ -4218,7 +4218,7 @@ async function checkBuiltin() {
   const text = {
     unsupported: 'This browser does not have it. It needs Chrome 138 or newer.',
     unavailable: 'Not available on this device (hardware, disk space, or a work policy).',
-    downloadable: 'The model is not downloaded yet. Press DOWNLOAD MODEL.',
+    downloadable: 'The model is not downloaded yet. Press Download model.',
     downloading: 'The model is downloading...',
     available: 'Ready on this device.'
   }[avail] || `Status: ${avail}`;

@@ -10,7 +10,7 @@ Sieve is a Chrome extension that lives in the side panel. Tick the tabs you are 
 - **No AI needed.** Links & Quotes Only saves the titles, links and any lines you highlighted.
 - **Saved quotes.** Highlight a line on any page and press Alt+S, or right-click and save it.
 - **Paper details, if you want them.** Turn on Look up papers in Settings and, when a tab is an arXiv, DOI, PubMed or journal page, Sieve adds a citation, the authors, the year and the abstract to the note.
-- **Send it to Zotero.** Turn on I use Zotero in Settings and a ZOTERO button sends the note's papers (with their details) and pages to the collection you have open in Zotero. If Zotero isn't open, you get a .ris file instead.
+- **Send it to Zotero.** Turn on I use Zotero in Settings and a Zotero button sends the note's papers (with their details) and pages to the collection you have open in Zotero. If Zotero isn't open, you get a .ris file instead.
 - **Archive your sources.** Turn on Archive sources in Settings and an ARCHIVE button saves each page in the note to the Wayback Machine and puts a link to the archived copy next to the original.
 - **Take the note anywhere.** Copy it into Google Docs, Word or Notion with the headings and links kept, save it as a PDF, download a .md file, or send it to Obsidian.
 
@@ -43,7 +43,7 @@ The first time you open Sieve it checks what you have (Ollama, llama.cpp, LM Stu
 
 ### llama.cpp, LM Studio, vLLM or any OpenAI-compatible server
 
-Sieve talks to the OpenAI chat completions API with streaming, so any server that offers it works. In Settings, pick "OpenAI-compatible server" and press the button for your server to fill in its usual address, or type your own (it ends in `/v1`). Press REFRESH and Sieve lists the server's models from `/v1/models`. If the server has one model loaded, Sieve picks it. Leave the API key empty if your server doesn't use one.
+Sieve talks to the OpenAI chat completions API with streaming, so any server that offers it works. In Settings, pick "OpenAI-compatible server" and press the button for your server to fill in its usual address, or type your own (it ends in `/v1`). Press Refresh and Sieve lists the server's models from `/v1/models`. If the server has one model loaded, Sieve picks it. Leave the API key empty if your server doesn't use one.
 
 | Server | Address Sieve fills in | Start it with |
 | --- | --- | --- |

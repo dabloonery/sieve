@@ -559,14 +559,14 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-signal)
 .md code { font-size: 12px; background: var(--bg-elevated); padding: 0 3px; border-radius: var(--radius); }
 .md pre { background: var(--bg-elevated); padding: 8px 10px; overflow-x: auto; border-radius: var(--radius); }
 .md pre code { background: none; padding: 0; }
-.md blockquote { margin: 0.6em 0; padding: 1px 0 1px 10px; border-left: 2px solid var(--border-control); color: var(--ink-muted); }
+.md blockquote { margin: 0.6em 0; padding: 7px 11px; background: var(--bg-elevated); border-radius: var(--radius); color: var(--ink-muted); }
 .md hr { border: 0; border-top: 1px solid var(--border-hairline); margin: 1em 0; }
 .md .table-wrap { overflow-x: auto; margin: 0.6em 0; }
 .md table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
 .md th, .md td { border-bottom: 1px solid var(--border-hairline); padding: 5px 8px 5px 0; text-align: left; vertical-align: top; }
 .md th { font: 600 10px/1.3 var(--font-mono); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-muted); border-bottom-color: var(--ink-primary); }
 .sources { margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--border-hairline); font-size: 12px; }
-.sources::before { content: "SOURCES"; display: block; margin-bottom: 4px; font: 600 10.5px/1.3 var(--font-mono); letter-spacing: 0.06em; color: var(--ink-muted); }
+.sources::before { content: "Sources"; display: block; margin-bottom: 4px; font: 600 10.5px/1.3 var(--font-mono); letter-spacing: 0.06em; color: var(--ink-muted); }
 .sources li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 4px; padding: 2px 0; }
 .sources .src-num { font: 600 10px/1.8 var(--font-mono); color: var(--ink-muted); }
 .sources .src-cell { display: flex; align-items: baseline; min-width: 0; }
@@ -764,7 +764,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-signal)
 
 /* Header: the shared dabloonery layout with a quieter rule and soft buttons. */
 .topbar { border-bottom-color: var(--border-hairline); padding: 10px var(--gutter); gap: 6px; }
-.conn-pill { border-radius: 999px; padding: 4px 9px; font: 500 11px var(--font-mono); }
+.conn-pill { border-radius: 999px; padding: 4px 9px; font-size: 11.5px; font-weight: 500; }
 .tool { padding: 6px 9px; border-radius: 999px; color: var(--ink-primary); font-weight: 500; }
 .tool:hover, .tool[aria-expanded="true"] { background: var(--bg-elevated); }
 .tool-count:not(:empty) { background: var(--bg-elevated); border-radius: 999px; padding: 0 6px; font-size: 11px; }
@@ -797,7 +797,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-signal)
 .tab-domain { font-size: 11px; }
 .favicon-letter { display: none; }
 input[type="checkbox"] { width: 16px; height: 16px; }
-.flag { border-radius: 999px; padding: 1px 7px; font: 500 10.5px/14px var(--font-mono); }
+.flag { border-radius: 999px; padding: 1px 7px; font: 500 11px/14px var(--font-sans); }
 .jump-btn { font-family: var(--font-sans); font-size: 13px; }
 
 /* The dock: kind of note as chips, then one big button, always in reach. */
@@ -822,7 +822,7 @@ input[type="checkbox"] { width: 16px; height: 16px; }
 .status-line { font-weight: 500; color: var(--ink-muted); }
 
 /* Notes read like a document. Headings are styled here; the Markdown itself is unchanged. */
-.md h1, .md h2, .md h3 { font-family: var(--font-sans); letter-spacing: 0; }
+.md h1, .md h2, .md h3, .md h4, .md h5, .md h6 { font-family: var(--font-sans); letter-spacing: 0; }
 .md h2 { font-size: 14.5px; text-transform: none; }
 .md h3 { font-size: 13.5px; }
 .md p, .md li { font-size: 14px; line-height: 1.6; }
@@ -834,10 +834,21 @@ input[type="checkbox"] { width: 16px; height: 16px; }
 .drawer-head, .modal-head { border-bottom: 1px solid var(--border-hairline); }
 .drawer-title { font-size: 15px; font-weight: 700; }
 .archive-item { margin: 8px var(--gutter); padding: 12px 14px; background: var(--bg-elevated); border: 1px solid var(--border-hairline); border-radius: 10px; }
-.archive-head { font: 500 11px/1.4 var(--font-mono); text-transform: none; letter-spacing: 0; }
+.archive-head { font: 500 11.5px/1.4 var(--font-sans); text-transform: none; letter-spacing: 0; }
 .archive-title { font-size: 14px; }
 .group { border-bottom: 0; background: var(--bg-elevated); border-radius: 10px; padding: 12px 14px; margin: 8px 0; }
 .group-title { font-size: 14px; font-weight: 700; }
 .welcome-title { font: 700 26px/1.15 var(--font-sans); font-stretch: 105%; }
 .welcome-foot { border-top: 1px solid var(--border-hairline); }
 .export-bar { border-top-color: var(--border-hairline); }
+
+/* Labels that still wore the old monospace capitals: table heads, sources, notes from each tab, status hints, toasts. */
+.md th { font: 600 12px/1.3 var(--font-sans); letter-spacing: 0; text-transform: none; }
+.sources::before { font: 700 13.5px/1.3 var(--font-sans); letter-spacing: 0; color: var(--ink-primary); }
+.note-head { font: 500 11.5px/1.4 var(--font-sans); }
+.note-state { text-transform: none; letter-spacing: 0; }
+.hint.mono { font-family: var(--font-sans); font-size: 12px; }
+.icon-btn, .fold-mark, .notes > summary::after { font-family: var(--font-sans); }
+.field textarea { font: 13px/1.5 var(--font-sans); }
+.toast { font: 500 12.5px/1.45 var(--font-sans); }
+.about-version { font-family: var(--font-sans); letter-spacing: 0; }
