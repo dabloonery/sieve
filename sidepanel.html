@@ -120,7 +120,7 @@
 
     <footer class="export-bar" id="exportBar" aria-label="Copy or send the note" hidden>
       <div class="export-row" id="exportRow">
-        <button type="button" class="btn" id="copyBtn" title="Copies the note with its formatting and links, ready to paste into Google Docs, Word, Notion or an email. Markdown apps get Markdown.">Copy</button>
+        <button type="button" class="btn" id="copyBtn" title="Copies the note with its formatting and links, ready to paste into Google Docs, Word, Notion, or an email. Markdown apps get Markdown.">Copy</button>
         <button type="button" class="btn" id="pdfBtn" title="Opens the print dialog. Choose Save as PDF to keep a copy.">PDF</button>
         <button type="button" class="btn" id="downloadBtn" title="Downloads the note as a Markdown (.md) file.">.md file</button>
         <button type="button" class="btn" id="obsidianBtn" title="Creates a new note in Obsidian." hidden>Obsidian</button>
@@ -154,7 +154,7 @@
           </label>
           <label class="choice">
             <input type="radio" name="startWith" value="none">
-            <span class="choice-text"><span class="choice-title">No AI for now</span><span class="choice-desc">Saves titles, links and quotes right away. You still press <b>Save links &amp; close</b>.</span></span>
+            <span class="choice-text"><span class="choice-title">No AI for now</span><span class="choice-desc">Saves titles, links, and quotes right away. You still press <b>Save links &amp; close</b>.</span></span>
           </label>
         </div>
       </div>
@@ -219,6 +219,7 @@
             <span>Server address (ends in /v1)</span>
             <input type="url" data-setting="openaiBaseUrl" placeholder="http://127.0.0.1:8080/v1" spellcheck="false" autocomplete="off">
           </label>
+          <p class="hint">OpenRouter is an online service, so the text of the pages you tick leaves your computer. The same goes for any address that isn't on this computer.</p>
           <label class="field">
             <span>API key</span>
             <input type="password" data-setting="openaiApiKey" placeholder="Leave empty if your server has none" spellcheck="false" autocomplete="off">
@@ -267,8 +268,8 @@
             <input type="text" data-setting="obsidianFolder" placeholder="e.g. Inbox/Sieve" spellcheck="false" autocomplete="off">
           </label>
         </div>
-        <label class="check"><input type="checkbox" id="paperLookup" aria-describedby="paperLookupHint"> <span>Look up papers: when a tab is a paper, add its citation, authors and abstract to the note</span></label>
-        <p class="hint" id="paperLookupHint">This sends the paper's DOI, arXiv ID or PubMed ID to Semantic Scholar, or to OpenAlex if Semantic Scholar is busy. Nothing else leaves your browser: not the page, its address, or your other tabs.</p>
+        <label class="check"><input type="checkbox" id="paperLookup" aria-describedby="paperLookupHint"> <span>Look up papers: when a tab is a paper, add its citation, authors, and abstract to the note</span></label>
+        <p class="hint" id="paperLookupHint">This sends the paper's DOI, arXiv ID, or PubMed ID to Semantic Scholar, or to OpenAlex if Semantic Scholar is busy. Nothing else leaves your browser: not the page, its address, or your other tabs.</p>
         <label class="check"><input type="checkbox" id="useZotero" aria-describedby="zoteroHint"> <span>I use Zotero: add a button that sends the note's papers and pages there</span></label>
         <p class="hint" id="zoteroHint">They go into the collection you have open in the Zotero app on this computer. Sieve talks only to Zotero, at 127.0.0.1. If Zotero isn't open, you get a .ris file instead.</p>
         <label class="check"><input type="checkbox" id="useArchive" aria-describedby="archiveHint"> <span>Archive sources: add a button that saves each page in the note to the Wayback Machine</span></label>
@@ -296,8 +297,8 @@
             <span>Format</span>
             <select id="promptMode">
               <option value="synthesis">Compare</option>
-              <option value="actions">Action &amp; Deadline Checklist</option>
-              <option value="claims">Claims &amp; Citations Table</option>
+              <option value="actions">Checklist</option>
+              <option value="claims">Claims table</option>
             </select>
           </label>
           <label class="field">
@@ -347,7 +348,7 @@
         <p class="about-version mono" id="aboutVersion"></p>
       </div>
       <p class="about-line">Turns your open tabs into a note, so you can close them and get them back any time.</p>
-      <p class="about-privacy">Sieve keeps your settings, quotes and closed tabs in this browser. Page text goes only to the AI you pick (Ollama on this computer, Chrome's built-in AI, or your own server). If you turn on Look up papers, a paper's DOI or arXiv ID goes to Semantic Scholar or OpenAlex, and nothing else does. If you press Archive, the note's page addresses go to the Internet Archive. <a href="https://dabloonery.com/sieve-privacy" target="_blank" rel="noopener noreferrer">Privacy policy</a></p>
+      <p class="about-privacy">Sieve keeps your settings, quotes, and closed tabs in this browser. Page text goes only to the AI you pick (Ollama on this computer, Chrome's built-in AI, or the server you enter; an online one like OpenRouter gets the text over the internet). If you turn on Look up papers, a paper's DOI or arXiv ID goes to Semantic Scholar or OpenAlex, and nothing else does. If you press Archive, the note's page addresses go to the Internet Archive. <a href="https://dabloonery.com/sieve-privacy" target="_blank" rel="noopener noreferrer">Privacy policy</a></p>
       <p class="about-source">Sieve is open source under the Apache 2.0 license. <a href="https://github.com/dabloonery/sieve" target="_blank" rel="noopener noreferrer">Source code on GitHub</a></p>
       <a class="about-credit" href="https://dabloonery.com" target="_blank" rel="noopener noreferrer"><span class="studio-dot" aria-hidden="true"></span>Made by dabloonery</a>
     </div>

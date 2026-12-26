@@ -41,7 +41,7 @@ const LIMITS = {
   wakeTimeoutMs: 15000,  // how long to wait for a sleeping tab to load
   scriptTimeoutMs: 8000, // how long one page read may take
   customChars: 1500,     // custom instructions, per format
-  metaTimeoutMs: 3000    // Links & Quotes Only: how long one page-details read may take
+  metaTimeoutMs: 3000    // Links & quotes: how long one page-details read may take
 };
 
 // Longest answer Sieve accepts, in characters. A small model sometimes
@@ -86,12 +86,12 @@ function dedupeLines(md) {
   }).join('\n');
 }
 
-// Every format works on any number of tabs. Links & Quotes Only needs no AI.
+// Every format works on any number of tabs. Links & quotes needs no AI.
 const MODES = {
   synthesis: { label: 'Compare', ai: true },
-  actions: { label: 'Action & Deadline Checklist', ai: true },
-  claims: { label: 'Claims & Citations Table', ai: true },
-  dump: { label: 'Links & Quotes Only', ai: false }
+  actions: { label: 'Checklist', ai: true },
+  claims: { label: 'Claims table', ai: true },
+  dump: { label: 'Links & quotes', ai: false }
 };
 
 // Appended to every LLM prompt so output reads like notes, not a chat reply.
@@ -1013,9 +1013,9 @@ function renderRunButton() {
 
 const FORMAT_DESC = {
   synthesis: 'Where the tabs agree, where they conflict, and the key facts. With one tab you get a summary of that page.',
-  actions: 'Only concrete tasks (- [ ]), requirements and due dates.',
+  actions: 'Only concrete tasks (- [ ]), requirements, and due dates.',
   claims: 'Facts and numbers in a table, each with its source link.',
-  dump: 'Titles, links, page details and your quotes. No AI involved.'
+  dump: 'Titles, links, page details, and your quotes. No AI involved.'
 };
 
 // Rough model size in billions of parameters, from the model name or file size.
@@ -1111,7 +1111,7 @@ function updateRunControls() {
     ? 'Saves the note on screen in Closed tabs, then closes the tabs.'
     : writes
     ? 'Writes a note of the ticked tabs, saves it in Closed tabs, then closes the tabs. Nothing is closed if the note fails.'
-    : 'Saves the titles, links and your quotes in Closed tabs, then closes the tabs. You can reopen them any time.';
+    : 'Saves the titles, links, and your quotes in Closed tabs, then closes the tabs. You can reopen them any time.';
 
   let line = '';
   if (n && covered) line = 'Saves the note on screen.';
@@ -1429,7 +1429,7 @@ async function extractFromTab(tab, maxChars, includeLinks, signal) {
   return runExtractor(fresh, maxChars, includeLinks, LIMITS.scriptTimeoutMs);
 }
 
-// Page details (author, date, summary, DOI) for Links & Quotes Only. Never
+// Page details (author, date, summary, DOI) for Links & quotes. Never
 // wakes a tab or asks for access; `skipped` says why details are missing.
 async function extractMetaFromTab(tab) {
   const fallback = { title: tab.title || tabUrl(tab), url: tabUrl(tab), description: '', byline: '', published: '', siteName: '', doi: '', skipped: '' };
@@ -2578,7 +2578,7 @@ async function fitPromptToBuiltin(session, job) {
 async function streamBuiltin(job, onDelta, signal) {
   const avail = await builtinAvailability();
   if (avail === 'unsupported') throw new Error('Chrome Built-in AI is not available in this browser. Use Chrome 138+ on a supported device, or pick another provider.');
-  if (avail === 'unavailable') throw new Error('Chrome Built-in AI is unavailable on this device (hardware, disk space or policy). Pick another provider in Settings.');
+  if (avail === 'unavailable') throw new Error('Chrome Built-in AI is unavailable on this device (hardware, disk space, or policy). Pick another provider in Settings.');
   const { session, kind } = await createBuiltinSession(job.system, signal, (loaded) => {
     setStatus(`Downloading Chrome's AI model... ${Math.round((loaded || 0) * 100)}%`, 'busy');
   }, jobTemperature(job));
@@ -2892,7 +2892,7 @@ function showOllamaOfflineNotice() {
   state.notice = {
     lines: [
       "Ollama isn't running on this computer.",
-      'Open the Ollama app if you have it (or run `ollama serve`). If not, it is a free download from ollama.com. Links & Quotes Only works without AI.'
+      'Open the Ollama app if you have it (or run `ollama serve`). If not, it is a free download from ollama.com. The "Links & quotes" note works without AI.'
     ],
     actionLabel: 'Switch to links & quotes only',
     action: 'use-dump'
@@ -2945,7 +2945,7 @@ async function runSieve() {
   }
   // Ask Chrome for access in the same click, before anything is awaited.
   const wanted = [];
-  // Links & Quotes Only never asks: it stays instant and lists what it can.
+  // Links & quotes never asks: it stays instant and lists what it can.
   if (tabs.length > 1 && mode !== 'dump') wanted.push(ALL_SITES);
   if (mode !== 'dump' && state.settings.provider === 'openai') wanted.push(originPattern(state.settings.openaiBaseUrl));
   if (mode !== 'dump' && state.settings.provider === 'ollama') {
@@ -2989,7 +2989,7 @@ async function runSieve() {
       state.result = { markdown: dump.markdown, meta: dump.meta, refs: null, tabUrls: tabs.map(tabUrl), items: dump.items };
       const lines = [];
       if (dump.noAccess) {
-        lines.push(`Every link is listed, but author, date and summary are missing for ${plural(dump.noAccess, 'tab')}: Chrome hasn't given Sieve access to read ${dump.noAccess === 1 ? 'that site' : 'those sites'}.`);
+        lines.push(`Every link is listed, but author, date, and summary are missing for ${plural(dump.noAccess, 'tab')}: Chrome hasn't given Sieve access to read ${dump.noAccess === 1 ? 'that site' : 'those sites'}.`);
       }
       if (dump.asleep) lines.push(`${plural(dump.asleep, 'tab')} ${dump.asleep === 1 ? 'was' : 'were'} asleep, so only ${dump.asleep === 1 ? 'its title is' : 'their titles are'} listed.`);
       if (lines.length) {
@@ -3545,7 +3545,7 @@ async function archiveSources() {
 }
 
 // Puts "(archived copy)" after the first link of each numbered line whose
-// page has a copy: the Sources list and the Links & Quotes Only entries.
+// page has a copy: the Sources list and the Links & quotes entries.
 function addArchiveLinks(md, archived) {
   if (!archived || !Object.keys(archived).length) return md;
   return String(md).split('\n').map((line) => {
@@ -4902,7 +4902,7 @@ function renderWelcomeDetection() {
     const anyAi = w.ollama === 'ready' || Boolean(w.server) || ['available', 'downloadable', 'downloading'].includes(w.chrome);
     els.welcomeHint.textContent = anyAi
       ? 'Everything stays on this device unless you point Sieve at a server somewhere else.'
-      : 'No AI was found, and that is fine: Links & Quotes Only works right away. You can add AI later in Settings.';
+      : 'No AI was found, and that is fine: the "Links & quotes" note works right away. You can add AI later in Settings.';
     els.welcomeStart.disabled = false;
   }
 }

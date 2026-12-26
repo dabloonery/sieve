@@ -173,7 +173,7 @@ await panel.evaluate(`
 await panel.until(`return document.querySelector('#toast').hidden`, 15000); // let the "quotes saved" toast go
 await panel.shot("panel-quotes");
 
-// D. The five trip tabs ticked, ready for the one button (Links & Quotes Only, no AI), with the two quotes saved
+// D. The five trip tabs ticked, ready for the one button (Links & quotes, no AI), with the two quotes saved
 //    from them. Then the button: the note is written, saved in Closed tabs, and the tabs close.
 // Start from an empty note, as someone would on a new set of tabs.
 await panel.evaluate(`await chrome.storage.local.remove('lastResult'); await chrome.storage.local.set({ sieveTray: ${JSON.stringify(seed.sieveTray)} }); location.reload();`).catch(() => {});

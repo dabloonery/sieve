@@ -1,12 +1,12 @@
 # Store images
 
-What the Chrome Web Store and Edge Add-ons listings show. The listing text, permission notes and privacy policy are
+What the Chrome Web Store and Edge Add-ons listings show. The listing text, permission notes, and privacy policy are
 in `STORE_SUBMISSION.md`, which stays out of the repo on purpose.
 
 | File | Size | What it shows |
 | --- | --- | --- |
 | `1-tick-and-close.png` | 1280 × 800 | The five "Lisbon trip" tabs ticked, and the one button that saves them and closes them |
-| `2-the-note.png` | 1280 × 800 | The note that button saved (Links & Quotes Only, no AI), with Copy, PDF and .md |
+| `2-the-note.png` | 1280 × 800 | The note that button saved (Links & quotes, no AI), with Copy, PDF, and .md |
 | `3-reopen-later.png` | 1280 × 800 | Closed tabs with three saved sets, ready to restore |
 | `4-compare-with-ai.png` | 1280 × 800 | A Compare note of three research tabs from local AI |
 | `5-saved-quotes.png` | 1280 × 800 | A highlighted line on a page and the quote in Saved Quotes |
