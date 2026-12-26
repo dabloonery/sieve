@@ -2789,8 +2789,9 @@ function renderResultBody(md, refs) {
   });
   let html = renderMarkdown(lines.join('\n'));
   // Keep chips and the punctuation after them on one line, so a full stop
-  // never wraps onto a line of its own.
-  html = html.replace(/([^\s<>]+ ?)?((?:\u0002\d+\u0002 ?)+)([.,;:!?)]*)/g, (m, word, chips, punct) => `<span class="cite-run">${word || ''}${chips.trim()}${punct}</span>`);
+  // never wraps onto a line of its own. A space after the chips stays when a
+  // word follows, so "[S1] versus" doesn't run together.
+  html = html.replace(/([^\s<>]+ ?)?((?:\u0002\d+\u0002 ?)+)([.,;:!?)]*)/g, (m, word, chips, punct) => `<span class="cite-run">${word || ''}${chips.trim()}${punct}</span>${!punct && chips.endsWith(' ') ? ' ' : ''}`);
   html = html.replace(/\u0002(\d+)\u0002/g, (m, n) => {
     const r = refs[order[Number(n) - 1]];
     const href = r && safeHref(r.url);

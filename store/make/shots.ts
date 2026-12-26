@@ -197,7 +197,8 @@ await panel.until(`return document.querySelector('#markdown')?.textContent.inclu
 await wait(2500); // let the button's "saved & closed" flash pass
 await panel.evaluate(`document.querySelector('#output').scrollIntoView({ block: 'start' }); await new Promise((r) => setTimeout(r, 300));`);
 await panel.shot("panel-note");
-await panel.evaluate(`${P} $('#openSessions').click(); await sleep(600);`);
+// The drawer puts keyboard focus on its Close button; a mouse user wouldn't see that ring, so drop it for the picture.
+await panel.evaluate(`${P} $('#openSessions').click(); await sleep(600); document.activeElement?.blur(); await sleep(200);`);
 await panel.shot("panel-sessions");
 
 await Deno.writeTextFile(`${OUT}/tabs.json`, JSON.stringify(pages.map((p) => ({ host: p.host, path: p.path, title: p.title, color: p.color, site: p.site })), null, 1));
