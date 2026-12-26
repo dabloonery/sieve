@@ -2,16 +2,15 @@
    Terracotta marks only what you act on or what is working: the Distill button,
    ticks, the chosen format, progress and done boxes. Everything else stays ink.
    Ratios are the worst case against bg-primary and bg-elevated (WCAG). Re-measure after any color change.
-   Warm paper, hairline rules, monospace labels, 2px corners.
+   Warm paper and hairline rules.
    No shadows, no gradients, no icons, no emoji. */
 
-/* Bundled fonts (fonts/, SIL OFL 1.1): Archivo for interface text, IBM Plex Mono for labels and the wordmark.
+/* Bundled fonts (fonts/, SIL OFL 1.1): Archivo for interface text, IBM Plex Mono for real code and
+   commands only, and Fraunces for the wordmark (the file holds only the letters of "Sieve").
    The same pair as Easement and dabloonery.com, so every dabloonery tool looks the same on every computer. */
 @font-face { font-family: "Archivo"; src: url("fonts/archivo-var.woff2") format("woff2"); font-weight: 400 800; font-stretch: 100% 125%; font-display: swap; }
 @font-face { font-family: "IBM Plex Mono"; src: url("fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "IBM Plex Mono"; src: url("fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
-@font-face { font-family: "IBM Plex Mono"; src: url("fonts/ibm-plex-mono-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
-@font-face { font-family: "IBM Plex Mono"; src: url("fonts/ibm-plex-mono-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Sieve Wordmark"; src: url("fonts/sieve-wordmark.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 
 :root {
   /* Dark by default (Graphite: warm pencil-grey, same hue family as the paper);
@@ -91,9 +90,10 @@ html, body {
   -webkit-font-smoothing: antialiased;
 }
 
-.mono, kbd, code, pre { font-family: var(--font-mono); }
+code, pre { font-family: var(--font-mono); }  /* real code and commands only */
 kbd {
-  font-size: 10.5px;
+  font-family: var(--font-sans);
+  font-size: 11px;
   border: 1px solid var(--border-hairline);
   border-bottom-width: 2px;
   border-radius: var(--radius);
@@ -106,7 +106,7 @@ kbd {
 /* Shared label style: section titles, counters, badges, buttons */
 .block-title, .counter, .drawer-title, .flag, .conn-pill, .tool,
 .btn, .link-btn, .empty-kicker, .group-title, .workload, .status-line {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   font-size: 11px;
@@ -134,9 +134,11 @@ kbd {
   border-bottom: 1px solid var(--ink-primary);
 }
 .brand { display: flex; align-items: center; gap: 8px; margin-right: auto; }
-/* The dabloonery header, shared with Tirekick and Easement: a 20px tile mark, 8px gap, then the wordmark. */
-.brand-mark { display: block; width: 20px; height: 20px; flex: none; }
-.wordmark { font: 700 14px/1 var(--font-mono); letter-spacing: 0.3em; }
+/* The dabloonery header, shared with Tirekick and Easement: a 20px mark, 8px gap, then the wordmark.
+   In the panel the mark stands alone, all in turquoise (dabloonery, 2026-12-26). The toolbar icon keeps its tile. */
+.brand-mark { display: block; width: 20px; height: 20px; flex: none; fill: var(--accent-signal); stroke: none; }
+.brand-mark path { stroke: var(--accent-signal); }
+.wordmark { font: 700 19px/1 "Sieve Wordmark", Georgia, serif; letter-spacing: -0.01em; }
 .conn-pill {
   display: inline-flex;
   align-items: center;
@@ -251,18 +253,18 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-signal)
   cursor: pointer;
 }
 .tab-list > li:last-child > .tab-row { border-bottom: 0; }
-.tab-row.is-checked { box-shadow: inset 2px 0 0 var(--accent-signal); }
 .tab-row:hover { background: var(--bg-elevated); }
 .favicon { width: 14px; height: 14px; display: grid; place-items: center; overflow: hidden; }
 .favicon img { width: 14px; height: 14px; display: block; }
-.favicon-letter { font: 600 9px/1 var(--font-mono); color: var(--ink-muted); text-transform: uppercase; }
-/* One line per tab: the title, then the site, faint, at the end. */
+.favicon-letter { font: 600 9px/1 var(--font-sans); color: var(--ink-muted); text-transform: uppercase; }
+/* One line per tab: the title, then the site, faint, at the end. When both don't fit, the site shortens first, down to
+   about a fifth of the line (never under 3.5em), and only then the title. */
 .tab-text { min-width: 0; display: flex; align-items: baseline; gap: 8px; }
-.tab-title { flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; line-height: 1.35; min-width: 0; }
+.tab-title { flex: 1 0 auto; max-width: calc(100% - max(3.5em, 20%)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; line-height: 1.35; min-width: 0; }
 /* Awake tabs read at full strength; asleep ones stay quiet until ticked. */
 .tab-row.is-asleep:not(.is-checked) .tab-title { color: var(--ink-muted); }
 .tab-row.is-awake .tab-title { color: var(--ink-primary); font-weight: 500; }
-.tab-domain { flex: 0 1 auto; max-width: 38%; font: 400 10px/1.2 var(--font-mono); color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tab-domain { flex: 0 1 auto; min-width: 0; margin-left: auto; font: 400 10px/1.2 var(--font-sans); color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Tab groups and other workspaces */
 .tab-group-row {
@@ -271,7 +273,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-signal)
   align-items: center;
   gap: 9px;
   padding: 7px 2px 3px;
-  font: 600 10.5px/1.3 var(--font-mono);
+  font: 600 10.5px/1.3 var(--font-sans);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -294,7 +296,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-signal)
   gap: 9px;
   min-width: 0;
 }
-.fold-mark { color: var(--ink-muted); font: 600 12px/1 var(--font-mono); text-align: center; }
+.fold-mark { color: var(--ink-muted); font: 600 12px/1 var(--font-sans); text-align: center; }
 .fold-btn:hover .fold-mark, .fold-btn:hover .group-name { color: var(--accent-text); }
 .tab-group.is-folded > .tab-group-row { border-bottom: 1px solid var(--border-hairline); padding-bottom: 6px; }
 .tab-list > li.tab-group.is-folded:last-child > .tab-group-row { border-bottom: 0; }
@@ -351,7 +353,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-signal)
 .flag-busy { color: var(--accent-text); border-color: currentColor; }
 .jump-btn {
   appearance: none;
-  font: 600 11px/1 var(--font-mono);
+  font: 600 11px/1 var(--font-sans);
   color: var(--ink-muted);
   background: transparent;
   border: 0;
@@ -377,8 +379,6 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-signal)
 @keyframes fresh { from { background: var(--bg-elevated); } to { background: transparent; } }
 .tray-quote {
   margin: 0;
-  padding-left: 9px;
-  border-left: 2px solid var(--border-control);
   font-size: 13px;
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -387,11 +387,11 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-signal)
   white-space: pre-wrap;
   word-break: break-word;
 }
-.tray-meta { margin: 3px 0 0 11px; font: 400 10px/1.4 var(--font-mono); color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tray-meta { margin: 3px 0 0; font: 400 10px/1.4 var(--font-sans); color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tray-meta a { color: inherit; }
 .icon-btn {
   appearance: none;
-  font: 600 10px/1 var(--font-mono);
+  font: 500 16px/1 var(--font-sans);
   color: var(--ink-muted);
   background: transparent;
   border: 0;
@@ -407,7 +407,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-signal)
 /* ---------- More options: kind of note, write without closing ---------- */
 .more-toggle { display: inline-flex; align-items: center; gap: 6px; }
 .more-panel { display: flex; flex-direction: column; gap: 7px; padding-top: 4px; }
-.more-title { font: 600 10px/1.3 var(--font-mono); letter-spacing: 0.06em; color: var(--ink-muted); }
+.more-title { font: 600 10px/1.3 var(--font-sans); letter-spacing: 0.06em; color: var(--ink-muted); }
 .more-panel .format-desc { margin: 0; }
 .format-grid {
   display: grid;
@@ -485,11 +485,11 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-signal)
 /* ---------- Notes per tab ---------- */
 .notes > summary { list-style: none; cursor: pointer; }
 .notes > summary::-webkit-details-marker { display: none; }
-.notes > summary::after { content: "+"; font: 600 11px/1 var(--font-mono); color: var(--ink-muted); }
+.notes > summary::after { content: "+"; font: 600 11px/1 var(--font-sans); color: var(--ink-muted); }
 .notes[open] > summary::after { content: "-"; }
 .notes-list { max-height: 240px; overflow-y: auto; }
 .note-item { padding: 6px 0; border-top: 1px solid var(--border-hairline); font-size: 12.5px; }
-.note-head { display: flex; gap: 6px; font: 500 10.5px/1.4 var(--font-mono); }
+.note-head { display: flex; gap: 6px; font: 500 10.5px/1.4 var(--font-sans); }
 .note-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .note-state { color: var(--ink-muted); margin-left: auto; white-space: nowrap; text-transform: uppercase; letter-spacing: 0.05em; }
 .note-item.limited .note-state { color: var(--warn); }
@@ -508,7 +508,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-signal)
 .steps li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 6px; color: var(--ink-primary); }
 .steps .mono { font-size: 11px; color: var(--ink-muted); font-weight: 600; line-height: 1.75; }
 .notice {
-  border-left: 2px solid var(--ink-primary);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius);
   background: var(--bg-elevated);
   padding: 9px 11px;
   margin-bottom: 12px;
@@ -519,7 +520,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-signal)
 }
 .notice-text { margin: 0; font-size: 12.5px; line-height: 1.5; }
 .notice-text code { font-size: 11.5px; border: 1px solid var(--border-hairline); padding: 0 3px; border-radius: var(--radius); }
-.error-wrap { margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; border-left: 2px solid var(--danger); padding: 6px 10px; }
+.error-wrap { margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; border: 1px solid var(--danger); border-radius: var(--radius); padding: 9px 11px; }
 .error-box {
   color: var(--danger);
   font-size: 12.5px;
@@ -529,7 +530,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-signal)
 /* Markdown */
 .md { overflow-wrap: anywhere; font-size: 13.5px; line-height: 1.6; }
 .md > :first-child { margin-top: 0; }
-.md h1, .md h2, .md h3, .md h4, .md h5, .md h6 { font-family: var(--font-mono); line-height: 1.3; margin: 1.3em 0 0.4em; }
+.md h1, .md h2, .md h3, .md h4, .md h5, .md h6 { font-family: var(--font-sans); line-height: 1.3; margin: 1.3em 0 0.4em; }
 .md h1 { font-size: 15px; font-weight: 700; }
 .md h2 { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-primary); padding-top: 10px; border-top: 1px solid var(--border-hairline); margin-top: 1.5em; }
 .md > h2:first-child { padding-top: 0; border-top: 0; }
@@ -545,7 +546,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-signal)
 .md a:hover { text-decoration-color: var(--accent-signal); }
 .md a.cite {
   display: inline-block;
-  font: 600 9.5px/14px var(--font-mono);
+  font: 600 9.5px/14px var(--font-sans);
   padding: 0 3px;
   margin-left: 2px;
   border: 1px solid var(--border-hairline);
@@ -559,16 +560,16 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-signal)
 .md code { font-size: 12px; background: var(--bg-elevated); padding: 0 3px; border-radius: var(--radius); }
 .md pre { background: var(--bg-elevated); padding: 8px 10px; overflow-x: auto; border-radius: var(--radius); }
 .md pre code { background: none; padding: 0; }
-.md blockquote { margin: 0.6em 0; padding: 1px 0 1px 10px; border-left: 2px solid var(--border-control); color: var(--ink-muted); }
+.md blockquote { margin: 0.6em 0; padding: 7px 11px; background: var(--bg-elevated); border-radius: var(--radius); color: var(--ink-muted); }
 .md hr { border: 0; border-top: 1px solid var(--border-hairline); margin: 1em 0; }
 .md .table-wrap { overflow-x: auto; margin: 0.6em 0; }
 .md table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
 .md th, .md td { border-bottom: 1px solid var(--border-hairline); padding: 5px 8px 5px 0; text-align: left; vertical-align: top; }
-.md th { font: 600 10px/1.3 var(--font-mono); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-muted); border-bottom-color: var(--ink-primary); }
+.md th { font: 600 10px/1.3 var(--font-sans); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-muted); border-bottom-color: var(--ink-primary); }
 .sources { margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--border-hairline); font-size: 12px; }
-.sources::before { content: "SOURCES"; display: block; margin-bottom: 4px; font: 600 10.5px/1.3 var(--font-mono); letter-spacing: 0.06em; color: var(--ink-muted); }
+.sources::before { content: "Sources"; display: block; margin-bottom: 4px; font: 600 10.5px/1.3 var(--font-sans); letter-spacing: 0.06em; color: var(--ink-muted); }
 .sources li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 4px; padding: 2px 0; }
-.sources .src-num { font: 600 10px/1.8 var(--font-mono); color: var(--ink-muted); }
+.sources .src-num { font: 600 10px/1.8 var(--font-sans); color: var(--ink-muted); }
 .sources .src-cell { display: flex; align-items: baseline; min-width: 0; }
 .sources .src-archived { flex: none; margin-left: 8px; font-size: 11px; color: var(--ink-muted); }
 .sources .src-kind { flex: none; white-space: nowrap; color: var(--ink-muted); margin-right: 4px; }
@@ -595,7 +596,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-signal)
   inset: 0 0 0 auto;
   width: min(380px, 100%);
   background: var(--bg-primary);
-  border-left: 1px solid var(--ink-primary);
+  border-left: 1px solid var(--border-hairline);
   z-index: 21;
   display: flex;
   flex-direction: column;
@@ -619,7 +620,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-signal)
 .group-fold > summary::after { content: "+"; margin-left: auto; color: var(--ink-muted); }
 .group-fold[open] > summary::after { content: "-"; }
 .group-fold[open] > summary { margin-bottom: 2px; }
-.sub { display: flex; flex-direction: column; gap: 10px; padding: 10px 0 0 12px; border-left: 1px solid var(--border-hairline); margin-left: 6px; }
+.sub { display: flex; flex-direction: column; gap: 10px; padding: 10px 0 0 18px; }
 .radio { display: flex; gap: 8px; align-items: center; cursor: pointer; font-size: 13px; }
 .field { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; }
 .field > span, .field > label { font-size: 12px; color: var(--ink-muted); }
@@ -633,7 +634,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-signal)
   width: 100%;
   min-width: 0;
 }
-.field textarea { font: 11.5px/1.5 var(--font-mono); resize: vertical; }
+.field textarea { font: 11.5px/1.5 var(--font-sans); resize: vertical; }
 .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--ink-primary); outline: none; }
 .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .row select { flex: 1; }
@@ -648,7 +649,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-signal)
 
 /* Closed sessions */
 .archive-item { padding: 10px var(--gutter); border-bottom: 1px solid var(--border-hairline); }
-.archive-head { display: flex; justify-content: space-between; gap: 8px; font: 600 10px/1.4 var(--font-mono); text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-muted); }
+.archive-head { display: flex; justify-content: space-between; gap: 8px; font: 600 10px/1.4 var(--font-sans); text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-muted); }
 .archive-kind { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .archive-date { flex: none; white-space: nowrap; }
 .archive-title { font-size: 13px; font-weight: 600; line-height: 1.35; margin: 3px 0 7px; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
@@ -662,12 +663,12 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-signal)
 .archive-tabs { list-style: none; margin: 0 0 8px; padding: 0; font-size: 12px; }
 .archive-tabs li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .archive-tabs a { color: var(--ink-primary); }
-.archive-brief { max-height: 300px; overflow-y: auto; border-left: 2px solid var(--border-hairline); padding: 2px 0 2px 10px; }
+.archive-brief { max-height: 300px; overflow-y: auto; border: 1px solid var(--border-hairline); border-radius: var(--radius); padding: 8px 10px; }
 
 /* ---------- Welcome ---------- */
 .welcome { position: fixed; inset: 0; z-index: 25; background: var(--bg-primary); display: flex; flex-direction: column; }
 .welcome-body { flex: 1; overflow-y: auto; padding: 18px var(--gutter); display: flex; flex-direction: column; gap: 14px; }
-.welcome-title { margin: 6px 0 0; font: 700 20px/1.2 var(--font-mono); letter-spacing: -0.01em; }
+.welcome-title { margin: 6px 0 0; font: 700 20px/1.2 var(--font-sans); letter-spacing: -0.01em; }
 .welcome-lede { margin: 0; font-size: 13.5px; }
 .choice-list { display: flex; flex-direction: column; }
 .choice {
@@ -708,7 +709,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-signal)
   bottom: 16px;
   background: var(--ink-primary);
   color: var(--bg-primary);
-  font: 500 11.5px/1.45 var(--font-mono);
+  font: 500 11.5px/1.45 var(--font-sans);
   padding: 8px 10px;
   border-radius: var(--radius);
   z-index: 30;
@@ -716,7 +717,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-signal)
 }
 
 /* ---------- About window ---------- */
-.about-name { margin: 4px 0 0; font: 700 14px/1 var(--font-mono); letter-spacing: 0.3em; }
+.about-name { margin: 4px 0 0; font: 700 22px/1 "Sieve Wordmark", Georgia, serif; letter-spacing: -0.01em; }
 .about-version { margin: 0; font-size: 11px; color: var(--ink-muted); letter-spacing: 0.06em; }
 .about-line { margin: 0; font-size: 13.5px; }
 .about-privacy { margin: 0; padding-top: 10px; border-top: 1px solid var(--border-hairline); font-size: 12.5px; color: var(--ink-muted); }
@@ -746,3 +747,109 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-signal)
 
 /* Closed sessions: the find box sits under the intro. */
 .session-find { margin: 0 var(--gutter) 6px; }
+
+/* =========================================================================
+   Notebook (the redesign). Archivo and sentence case for everything you read
+   or press; Fraunces for the wordmark; IBM Plex Mono only for code and commands. Tab
+   groups are soft cards, the kind of note sits as chips in the dock above the
+   one main button, and the dock steps aside while a note is showing. On screen
+   only: how notes copy and export is unchanged.
+   ========================================================================= */
+:root { --radius: 8px; --gutter: 16px; }
+.block-title, .counter, .drawer-title, .flag, .conn-pill, .tool, .btn, .link-btn, .empty-kicker,
+.group-title, .workload, .status-line, .tab-group-row, .more-title {
+  font-family: var(--font-sans); text-transform: none; letter-spacing: 0; font-size: 12.5px; font-weight: 600;
+}
+.counter, .group-count, .tool-count, .sources .src-num, .archive-date { font-variant-numeric: tabular-nums; }
+.counter { font-weight: 500; color: var(--ink-muted); font-size: 11.5px; white-space: nowrap; }
+
+/* Header: the shared dabloonery layout with a quieter rule and soft buttons. */
+.topbar { border-bottom-color: var(--border-hairline); padding: 10px var(--gutter); gap: 6px; }
+.conn-pill { border-radius: 999px; padding: 4px 9px; font-size: 11.5px; font-weight: 500; }
+.tool { padding: 6px 9px; border-radius: 999px; color: var(--ink-primary); font-weight: 500; }
+.tool:hover, .tool[aria-expanded="true"] { background: var(--bg-elevated); }
+.tool-count:not(:empty) { background: var(--bg-elevated); border-radius: 999px; padding: 0 6px; font-size: 11px; }
+
+/* Sections */
+.block { border-top: 0; }
+.block-head { padding: 4px 2px 8px; }
+.block-title { font-size: 15px; font-weight: 700; color: var(--ink-primary); }
+.block-fold .fold-mark { display: none; }
+.link-btn { text-decoration: none; color: var(--accent-text); font-weight: 600; font-size: 12.5px; }
+.link-btn:hover { text-decoration: underline; }
+
+/* Tab list: each group is a card; rows are 32px+ and easy to tick. */
+.tab-list { display: flex; flex-direction: column; gap: 10px; }
+.tab-group { background: var(--bg-elevated); border: 1px solid var(--border-hairline); border-radius: 10px; padding: 4px 6px 6px; }
+.tab-group-row { padding: 8px 6px 6px; font-size: 12px; color: var(--ink-muted); }
+.tab-group-row .group-name { color: var(--ink-primary); }
+.group-swatch { width: 10px; height: 10px; border-radius: 3px; }
+.group-count { color: var(--ink-muted); font-weight: 500; font-size: 11px; }
+.tab-row { padding: 8px 6px; border-bottom: 0; border-radius: 6px; gap: 10px; }
+/* A small gap, so ticked rows next to each other read as separate tabs. */
+.group-tabs { display: flex; flex-direction: column; gap: 4px; }
+/* A ticked row: the filled box and a tint across the whole row. No edge bar on the left, here or on headings, notices and quotes. */
+.tab-row.is-checked { background: color-mix(in srgb, var(--accent-signal) 26%, transparent); }
+.tab-list input[type="checkbox"] { accent-color: var(--accent-text); }  /* 3:1 or better on the tint */
+.tab-row.is-checked .tab-title, .tab-row.is-checked .tab-domain, .tab-row.is-checked .flag-here { color: var(--ink-primary); }
+.tab-row:hover { background: color-mix(in srgb, var(--ink-primary) 6%, transparent); }
+.tab-row.is-checked:hover { background: color-mix(in srgb, var(--accent-signal) 33%, transparent); }
+.tab-title { font-size: 13.5px; }
+.tab-domain { font-size: 11px; }
+.favicon-letter { display: none; }
+input[type="checkbox"] { width: 16px; height: 16px; }
+.flag { border-radius: 999px; padding: 1px 7px; font: 500 11px/14px var(--font-sans); }
+.jump-btn { font-family: var(--font-sans); font-size: 13px; }
+
+/* The dock: kind of note as chips, then one big button, always in reach. */
+.run-dock { bottom: -18px; margin: 0 calc(-1 * var(--gutter)); padding: 12px var(--gutter) 18px; gap: 8px;
+  border-top: 1px solid var(--border-hairline); background: var(--bg-primary); }
+.run-dock.is-stuck { box-shadow: none; padding-top: 12px; }
+.has-output .run-dock { position: static; }
+.format-grid { display: flex; gap: 6px; border: 0; border-radius: 0; overflow-x: auto; }
+.format-opt { flex: none; border: 1px solid var(--border-control); border-radius: 999px; padding: 6px 12px; font-size: 12.5px; white-space: nowrap; }
+.format-opt:nth-child(2n), .format-opt:nth-child(n+3) { border-right: 1px solid var(--border-control); border-bottom: 1px solid var(--border-control); }
+.format-opt:hover { background: var(--bg-elevated); }
+.format-opt:has(input:checked) { border-color: var(--accent-signal); background: color-mix(in srgb, var(--accent-signal) 18%, transparent); box-shadow: none; font-weight: 600; }
+.format-opt:has(input:checked) span::before { display: none; }
+.format-opt:has(input:focus-visible) { outline-offset: 2px; }
+.btn-run { border-radius: 10px; padding: 13px 14px; font-size: 14px; font-weight: 700; letter-spacing: 0; }
+.btn-run:disabled { background: var(--bg-elevated); color: var(--ink-primary); border: 1px solid var(--border-hairline); }
+.workload { font-size: 12px; font-weight: 500; letter-spacing: 0; }
+
+/* Buttons and status */
+.btn { border-radius: 999px; padding: 8px 14px; }
+.btn-small { padding: 6px 12px; font-size: 12px; }
+.status-line { font-weight: 500; color: var(--ink-muted); }
+
+/* Notes read like a document. Headings are styled here; the Markdown itself is unchanged. */
+.md h1, .md h2, .md h3, .md h4, .md h5, .md h6 { font-family: var(--font-sans); letter-spacing: 0; }
+.md h2 { font-size: 14.5px; text-transform: none; }
+.md h3 { font-size: 13.5px; }
+.md p, .md li { font-size: 14px; line-height: 1.6; }
+.empty { background: var(--bg-elevated); border-radius: 12px; padding: 14px 16px; }
+.empty .steps li .mono { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent-signal); color: var(--accent-ink); font-weight: 700; margin-right: 6px; }
+.tray-list > li { background: var(--bg-elevated); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; border: 0; }
+
+/* Drawers: Closed tabs and Settings as cards; the first-run screen in Archivo. */
+.drawer-head, .modal-head { border-bottom: 1px solid var(--border-hairline); }
+.drawer-title { font-size: 15px; font-weight: 700; }
+.archive-item { margin: 8px var(--gutter); padding: 12px 14px; background: var(--bg-elevated); border: 1px solid var(--border-hairline); border-radius: 10px; }
+.archive-head { font: 500 11.5px/1.4 var(--font-sans); text-transform: none; letter-spacing: 0; }
+.archive-title { font-size: 14px; }
+.group { border-bottom: 0; background: var(--bg-elevated); border-radius: 10px; padding: 12px 14px; margin: 8px 0; }
+.group-title { font-size: 14px; font-weight: 700; }
+.welcome-title { font: 700 26px/1.15 var(--font-sans); font-stretch: 105%; }
+.welcome-foot { border-top: 1px solid var(--border-hairline); }
+.export-bar { border-top-color: var(--border-hairline); }
+
+/* Labels that still wore the old monospace capitals: table heads, sources, notes from each tab, status hints, toasts. */
+.md th { font: 600 12px/1.3 var(--font-sans); letter-spacing: 0; text-transform: none; }
+.sources::before { font: 700 13.5px/1.3 var(--font-sans); letter-spacing: 0; color: var(--ink-primary); }
+.note-head { font: 500 11.5px/1.4 var(--font-sans); }
+.note-state { text-transform: none; letter-spacing: 0; }
+.hint.mono { font-family: var(--font-sans); font-size: 12px; }
+.icon-btn, .fold-mark, .notes > summary::after { font-family: var(--font-sans); }
+.field textarea { font: 13px/1.5 var(--font-sans); }
+.toast { font: 500 12.5px/1.45 var(--font-sans); }
+.about-version { font-family: var(--font-sans); letter-spacing: 0; }

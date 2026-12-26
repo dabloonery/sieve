@@ -41,7 +41,7 @@ const LIMITS = {
   wakeTimeoutMs: 15000,  // how long to wait for a sleeping tab to load
   scriptTimeoutMs: 8000, // how long one page read may take
   customChars: 1500,     // custom instructions, per format
-  metaTimeoutMs: 3000    // Links & Quotes Only: how long one page-details read may take
+  metaTimeoutMs: 3000    // Links & quotes: how long one page-details read may take
 };
 
 // Longest answer Sieve accepts, in characters. A small model sometimes
@@ -86,12 +86,12 @@ function dedupeLines(md) {
   }).join('\n');
 }
 
-// Every format works on any number of tabs. Links & Quotes Only needs no AI.
+// Every format works on any number of tabs. Links & quotes needs no AI.
 const MODES = {
   synthesis: { label: 'Compare', ai: true },
-  actions: { label: 'Action & Deadline Checklist', ai: true },
-  claims: { label: 'Claims & Citations Table', ai: true },
-  dump: { label: 'Links & Quotes Only', ai: false }
+  actions: { label: 'Checklist', ai: true },
+  claims: { label: 'Claims table', ai: true },
+  dump: { label: 'Links & quotes', ai: false }
 };
 
 // Appended to every LLM prompt so output reads like notes, not a chat reply.
@@ -416,26 +416,26 @@ function renderConnection() {
   let text;
   let kind;
   if (c === 'checking') {
-    text = 'CHECKING';
+    text = 'Checking';
     kind = 'checking';
   } else if (s.provider === 'ollama') {
-    text = c === 'ready' ? 'OLLAMA // READY' : (c === 'no-models' ? 'OLLAMA // NO MODELS' : 'OLLAMA // OFF');
+    text = c === 'ready' ? 'Ollama ready' : (c === 'no-models' ? 'Ollama: no models' : 'Ollama off');
     kind = c === 'ready' ? 'ok' : 'off';
   } else if (s.provider === 'builtin') {
-    text = { ready: 'CHROME AI // READY', downloadable: 'CHROME AI // NOT DOWNLOADED', downloading: 'CHROME AI // DOWNLOADING' }[c] || 'CHROME AI // UNAVAILABLE';
+    text = { ready: 'Chrome AI ready', downloadable: 'Chrome AI not downloaded', downloading: 'Chrome AI downloading' }[c] || 'Chrome AI unavailable';
     kind = c === 'ready' ? 'ok' : 'off';
   } else {
     const preset = serverPresetFor(s.openaiBaseUrl);
-    const name = preset ? preset.name.toUpperCase() : 'SERVER';
-    text = c === 'ready' ? `${name} // READY` : (c === 'error' ? `${name} // NOT ANSWERING` : `${name} // NOT SET UP`);
+    const name = preset ? preset.name : 'Server';
+    text = c === 'ready' ? `${name} ready` : (c === 'error' ? `${name} not answering` : `${name} not set up`);
     kind = c === 'ready' ? 'ok' : 'off';
   }
   if (s.outputMode === 'dump' && kind !== 'ok' && c !== 'checking') {
-    text = 'NO AI NEEDED';
+    text = 'No AI needed';
     kind = '';
   } else if (s.noAi && kind !== 'ok' && c !== 'checking') {
     // Someone who chose "No AI for now" never set up Ollama: don't name it.
-    text = 'NO AI SET UP';
+    text = 'No AI set up';
     kind = '';
   }
   els.connPill.className = `conn-pill ${kind}`;
@@ -464,7 +464,7 @@ function renderPromptEditor() {
   const mode = els.promptMode.value || 'synthesis';
   const custom = typeof state.customPrompts[mode] === 'string' ? state.customPrompts[mode].trim() : '';
   els.promptText.value = custom;
-  els.promptState.textContent = custom ? 'IN USE' : 'NONE SAVED';
+  els.promptState.textContent = custom ? 'In use' : 'None saved';
   els.promptReset.disabled = !custom;
 }
 
@@ -477,7 +477,7 @@ async function savePrompt() {
   state.customPrompts = next;
   await storageSet({ customInstructions: next });
   renderPromptEditor();
-  flashButton(els.promptSave, 'SAVED');
+  flashButton(els.promptSave, 'Saved');
 }
 
 async function resetPrompt() {
@@ -486,7 +486,7 @@ async function resetPrompt() {
   state.customPrompts = next;
   await storageSet({ customInstructions: next });
   renderPromptEditor();
-  flashButton(els.promptReset, 'CLEARED');
+  flashButton(els.promptReset, 'Cleared');
 }
 
 /* =========================================================================
@@ -709,16 +709,16 @@ function makeTabItem(tab, { asleepFlag = true } = {}) {
   const end = document.createElement('span');
   end.className = 'tab-end';
   const status = state.tabStatus.get(tab.id);
-  if (tab.active) end.appendChild(makeFlag('VIEWING', 'flag-here', 'The tab you are looking at now.'));
-  if (status && status.kind === 'waking') end.appendChild(makeFlag('WAKING', 'flag-busy'));
-  else if (status && status.kind === 'limited') end.appendChild(makeFlag('TITLE ONLY', 'flag-warn', status.reason));
-  else if (tab.discarded && asleepFlag) end.appendChild(makeFlag('ASLEEP', '', 'Sieve wakes this tab in the background when it needs to read it.'));
-  if (tab.pinned) end.appendChild(makeFlag('PINNED'));
+  if (tab.active) end.appendChild(makeFlag('Viewing', 'flag-here', 'The tab you are looking at now.'));
+  if (status && status.kind === 'waking') end.appendChild(makeFlag('Waking', 'flag-busy'));
+  else if (status && status.kind === 'limited') end.appendChild(makeFlag('Title only', 'flag-warn', status.reason));
+  else if (tab.discarded && asleepFlag) end.appendChild(makeFlag('Asleep', '', 'Sieve wakes this tab in the background when it needs to read it.'));
+  if (tab.pinned) end.appendChild(makeFlag('Pinned'));
 
   const jump = document.createElement('button');
   jump.type = 'button';
   jump.className = 'jump-btn';
-  jump.textContent = '[↗]';
+  jump.textContent = '↗';
   jump.title = 'Go to this tab';
   jump.setAttribute('aria-label', `Go to ${tab.title || url}`);
   jump.dataset.jumpTabId = String(tab.id);
@@ -852,7 +852,7 @@ function renderTabsSummary() {
     : ticked.length === state.tabs.length && ticked.length > 2
     ? `All ${ticked.length} tabs ticked.`
     : `Ticked: ${names.join(', ')}${more > 0 ? ` and ${more} more` : ''}.`;
-  els.tabsShowAll.textContent = `SHOW ALL ${plural(state.tabs.length, 'TAB')}`;
+  els.tabsShowAll.textContent = `Show all ${plural(state.tabs.length, 'tab')}`;
 }
 
 function setTabStatus(tabId, kind, reason = '') {
@@ -872,12 +872,12 @@ function makeFlag(text, extraClass = '', title = '') {
 function updateTabCounts() {
   const total = state.tabs.length;
   const n = checkedTabs().length;
-  els.tabsCount.textContent = `${n} SELECTED`;
+  els.tabsCount.textContent = `${n} selected`;
   els.tabsCount.title = `${n} of ${total} tabs selected`;
   const q = findQuery();
   const shownTabs = selectScope();
   const all = shownTabs.length > 0 && shownTabs.every((t) => state.checked.has(t.id));
-  els.selectAll.textContent = all ? (q ? 'CLEAR SHOWN' : 'CLEAR') : (q ? 'SELECT SHOWN' : 'SELECT ALL');
+  els.selectAll.textContent = all ? (q ? 'Clear shown' : 'Clear') : (q ? 'Select shown' : 'Select all');
   els.selectAll.dataset.mode = all ? 'clear' : 'all';
   els.selectAll.hidden = total < 2;
   els.tabList.querySelectorAll('.tab-row').forEach((row) => {
@@ -965,7 +965,7 @@ function renderTray({ freshIds = [] } = {}) {
     const del = document.createElement('button');
     del.type = 'button';
     del.className = 'icon-btn';
-    del.textContent = '[x]';
+    del.textContent = '\u00d7';
     del.title = 'Delete this quote';
     del.setAttribute('aria-label', 'Delete this quote');
     del.dataset.trayId = String(item.id);
@@ -974,7 +974,7 @@ function renderTray({ freshIds = [] } = {}) {
     list.appendChild(li);
   }
   const count = state.tray.length;
-  els.trayCount.textContent = `${count} SAVED`;
+  els.trayCount.textContent = `${count} saved`;
   els.trayEmpty.hidden = count > 0;
   els.trayList.hidden = count === 0;
   els.clearTray.hidden = count === 0;
@@ -1006,16 +1006,16 @@ function planRun() {
 function renderRunButton() {
   const total = Math.max(1, state.runTotal);
   const step = Math.min(total, Math.max(1, state.runStep));
-  const where = total > 1 ? (step < total ? `TAB ${step} OF ${total - 1}` : 'LAST STEP') : '';
-  els.closeTabsLabel.textContent = `WRITING THE NOTE${where ? ` (${where})` : ''}... ESC TO STOP`;
+  const where = total > 1 ? (step < total ? `tab ${step} of ${total - 1}` : 'Last step') : '';
+  els.closeTabsLabel.textContent = `Writing the note${where ? ` (${where})` : ''}... Esc to stop`;
   els.closeTabsBtn.title = 'Press, or press Esc, to stop. Nothing is closed until the note is done.';
 }
 
 const FORMAT_DESC = {
   synthesis: 'Where the tabs agree, where they conflict, and the key facts. With one tab you get a summary of that page.',
-  actions: 'Only concrete tasks (- [ ]), requirements and due dates.',
+  actions: 'Only concrete tasks (- [ ]), requirements, and due dates.',
   claims: 'Facts and numbers in a table, each with its source link.',
-  dump: 'Titles, links, page details and your quotes. No AI involved.'
+  dump: 'Titles, links, page details, and your quotes. No AI involved.'
 };
 
 // Rough model size in billions of parameters, from the model name or file size.
@@ -1104,31 +1104,31 @@ function updateRunControls() {
   els.closeTabsBtn.classList.remove('is-running');
   const { covered, writes } = closePlan(plan);
   els.closeTabsLabel.textContent = !n
-    ? 'TICK A TAB TO START'
-    : `${covered || writes ? 'SAVE NOTE' : 'SAVE LINKS'} & CLOSE ${plural(n, 'TAB')}`;
+    ? 'Tick a tab to start'
+    : `${covered || writes ? 'Save note' : 'Save links'} & close ${plural(n, 'tab')}`;
   els.closeTabsBtn.disabled = n === 0;
   els.closeTabsBtn.title = covered
     ? 'Saves the note on screen in Closed tabs, then closes the tabs.'
     : writes
     ? 'Writes a note of the ticked tabs, saves it in Closed tabs, then closes the tabs. Nothing is closed if the note fails.'
-    : 'Saves the titles, links and your quotes in Closed tabs, then closes the tabs. You can reopen them any time.';
+    : 'Saves the titles, links, and your quotes in Closed tabs, then closes the tabs. You can reopen them any time.';
 
   let line = '';
   if (n && covered) line = 'Saves the note on screen.';
   else if (n && writes) line = `${MODES[plan.mode].label} note • ${estimateWorkload(plan, { counts: false, where: false })}`;
   else if (n && noAiForMode(plan.mode)) line = 'No AI is set up, so the note lists the links and quotes. Settings has free AI options.';
-  else if (n) line = `Links & Quotes • ${estimateWorkload(plan, { counts: false })}`;
+  else if (n) line = estimateWorkload(plan, { counts: false });
   els.workload.textContent = line;
   els.workload.title = n && writes ? estimateWorkload(plan) : '';
   els.workload.hidden = !line;
 
   // Under More options: write the note and keep the tabs open.
   if (noAiForMode(plan.mode) && (n > 0 || q > 0)) {
-    els.runBtn.textContent = 'SET UP AI FIRST';
+    els.runBtn.textContent = 'Set up AI first';
     els.runBtn.disabled = false;
     els.runBtn.title = 'Opens Settings, where you can pick an AI.';
   } else {
-    els.runBtn.textContent = n > 0 || !q ? 'WRITE THE NOTE, KEEP THE TABS' : `WRITE A NOTE OF ${plural(q, 'QUOTE')}`;
+    els.runBtn.textContent = n > 0 || !q ? 'Write the note, keep the tabs' : `Write a note of ${plural(q, 'quote')}`;
     els.runBtn.disabled = n === 0 && q === 0;
     els.runBtn.title = 'Shortcut: Ctrl+Enter (Cmd+Enter on Mac)';
   }
@@ -1429,7 +1429,7 @@ async function extractFromTab(tab, maxChars, includeLinks, signal) {
   return runExtractor(fresh, maxChars, includeLinks, LIMITS.scriptTimeoutMs);
 }
 
-// Page details (author, date, summary, DOI) for Links & Quotes Only. Never
+// Page details (author, date, summary, DOI) for Links & quotes. Never
 // wakes a tab or asks for access; `skipped` says why details are missing.
 async function extractMetaFromTab(tab) {
   const fallback = { title: tab.title || tabUrl(tab), url: tabUrl(tab), description: '', byline: '', published: '', siteName: '', doi: '', skipped: '' };
@@ -1508,7 +1508,7 @@ function showAccessNotice() {
       'Chrome needs your OK before Sieve can read a page.',
       'Allow it once and Sieve can read any tab you tick. Pages are read on this computer and only go to the AI provider you picked.'
     ],
-    actionLabel: 'ALLOW READING TABS',
+    actionLabel: 'Allow reading tabs',
     action: 'grant-all'
   };
 }
@@ -2297,7 +2297,7 @@ async function readErrorInfo(res) {
 async function streamOllama(job, onDelta, signal) {
   const s = state.settings;
   const base = normalizeBase(s.ollamaUrl) || DEFAULT_SETTINGS.ollamaUrl;
-  if (!s.ollamaModel) throw new Error('No Ollama model is chosen. Open Settings and press REFRESH LIST.');
+  if (!s.ollamaModel) throw new Error('No Ollama model is chosen. Open Settings and press Refresh.');
   const maxCtx = Math.max(2048, Number(s.ollamaNumCtx) || DEFAULT_SETTINGS.ollamaNumCtx);
   const { user, numCtx, shortened } = ollamaRequestSize(job, maxCtx);
   if (shortened) state.runShortened = true;
@@ -2532,7 +2532,7 @@ async function createBuiltinSession(system, signal, onProgress, temperatureOverr
     } catch (err) {
       if (isAbortError(err)) throw err;
       if (err && err.name === 'NotAllowedError') {
-        throw new Error('Chrome needs you to start the model download. Open Settings, press DOWNLOAD MODEL, then try again.');
+        throw new Error('Chrome needs you to start the model download. Open Settings, press Download model, then try again.');
       }
       const minimal = { initialPrompts: options.initialPrompts };
       if (signal) minimal.signal = signal;
@@ -2578,7 +2578,7 @@ async function fitPromptToBuiltin(session, job) {
 async function streamBuiltin(job, onDelta, signal) {
   const avail = await builtinAvailability();
   if (avail === 'unsupported') throw new Error('Chrome Built-in AI is not available in this browser. Use Chrome 138+ on a supported device, or pick another provider.');
-  if (avail === 'unavailable') throw new Error('Chrome Built-in AI is unavailable on this device (hardware, disk space or policy). Pick another provider in Settings.');
+  if (avail === 'unavailable') throw new Error('Chrome Built-in AI is unavailable on this device (hardware, disk space, or policy). Pick another provider in Settings.');
   const { session, kind } = await createBuiltinSession(job.system, signal, (loaded) => {
     setStatus(`Downloading Chrome's AI model... ${Math.round((loaded || 0) * 100)}%`, 'busy');
   }, jobTemperature(job));
@@ -2745,6 +2745,8 @@ function renderOutput() {
   // A note shows only once it is finished (see runSieve).
   renderResultBody(state.running ? '' : md, state.result.refs);
   updateExportButtons();
+  // While a note is showing, the dock stops floating so it doesn't cover the note's end.
+  els.app?.classList.toggle('has-output', Boolean(md.trim()) && !state.running);
 }
 
 // Citation tags become small numbered chips on screen (tables get the full
@@ -2787,8 +2789,9 @@ function renderResultBody(md, refs) {
   });
   let html = renderMarkdown(lines.join('\n'));
   // Keep chips and the punctuation after them on one line, so a full stop
-  // never wraps onto a line of its own.
-  html = html.replace(/([^\s<>]+ ?)?((?:\u0002\d+\u0002 ?)+)([.,;:!?)]*)/g, (m, word, chips, punct) => `<span class="cite-run">${word || ''}${chips.trim()}${punct}</span>`);
+  // never wraps onto a line of its own. A space after the chips stays when a
+  // word follows, so "[S1] versus" doesn't run together.
+  html = html.replace(/([^\s<>]+ ?)?((?:\u0002\d+\u0002 ?)+)([.,;:!?)]*)/g, (m, word, chips, punct) => `<span class="cite-run">${word || ''}${chips.trim()}${punct}</span>${!punct && chips.endsWith(' ') ? ' ' : ''}`);
   html = html.replace(/\u0002(\d+)\u0002/g, (m, n) => {
     const r = refs[order[Number(n) - 1]];
     const href = r && safeHref(r.url);
@@ -2890,9 +2893,9 @@ function showOllamaOfflineNotice() {
   state.notice = {
     lines: [
       "Ollama isn't running on this computer.",
-      'Open the Ollama app if you have it (or run `ollama serve`). If not, it is a free download from ollama.com. Links & Quotes Only works without AI.'
+      'Open the Ollama app if you have it (or run `ollama serve`). If not, it is a free download from ollama.com. The "Links & quotes" note works without AI.'
     ],
-    actionLabel: 'SWITCH TO LINKS & QUOTES ONLY',
+    actionLabel: 'Switch to links & quotes only',
     action: 'use-dump'
   };
   state.connection = 'offline';
@@ -2911,14 +2914,14 @@ function renderNotes() {
     const head = document.createElement('div');
     head.className = 'note-head';
     const idx = document.createElement('span');
-    idx.textContent = String(note.index).padStart(2, '0');
+    idx.textContent = String(note.index);
     const title = document.createElement('span');
     title.className = 'note-title';
     title.textContent = note.title;
     title.title = note.url;
     const st = document.createElement('span');
     st.className = 'note-state';
-    st.textContent = { pending: 'WAITING', working: 'READING', done: `${wordCount(note.text)} WORDS`, skipped: 'SKIPPED', limited: 'TITLE ONLY' }[note.status];
+    st.textContent = { pending: 'Waiting', working: 'Reading', done: `${wordCount(note.text)} words`, skipped: 'Skipped', limited: 'Title only' }[note.status];
     head.append(idx, title, st);
     li.appendChild(head);
     if (note.text) {
@@ -2943,7 +2946,7 @@ async function runSieve() {
   }
   // Ask Chrome for access in the same click, before anything is awaited.
   const wanted = [];
-  // Links & Quotes Only never asks: it stays instant and lists what it can.
+  // Links & quotes never asks: it stays instant and lists what it can.
   if (tabs.length > 1 && mode !== 'dump') wanted.push(ALL_SITES);
   if (mode !== 'dump' && state.settings.provider === 'openai') wanted.push(originPattern(state.settings.openaiBaseUrl));
   if (mode !== 'dump' && state.settings.provider === 'ollama') {
@@ -2987,11 +2990,11 @@ async function runSieve() {
       state.result = { markdown: dump.markdown, meta: dump.meta, refs: null, tabUrls: tabs.map(tabUrl), items: dump.items };
       const lines = [];
       if (dump.noAccess) {
-        lines.push(`Every link is listed, but author, date and summary are missing for ${plural(dump.noAccess, 'tab')}: Chrome hasn't given Sieve access to read ${dump.noAccess === 1 ? 'that site' : 'those sites'}.`);
+        lines.push(`Every link is listed, but author, date, and summary are missing for ${plural(dump.noAccess, 'tab')}: Chrome hasn't given Sieve access to read ${dump.noAccess === 1 ? 'that site' : 'those sites'}.`);
       }
       if (dump.asleep) lines.push(`${plural(dump.asleep, 'tab')} ${dump.asleep === 1 ? 'was' : 'were'} asleep, so only ${dump.asleep === 1 ? 'its title is' : 'their titles are'} listed.`);
       if (lines.length) {
-        state.notice = dump.noAccess ? { lines, actionLabel: 'ALLOW READING TABS', action: 'grant-all' } : { lines };
+        state.notice = dump.noAccess ? { lines, actionLabel: 'Allow reading tabs', action: 'grant-all' } : { lines };
       }
       const skipped = dump.noAccess + dump.asleep;
       setStatus(`Done: ${plural(tabs.length, 'tab')}${tray.length ? ` and ${plural(tray.length, 'quote')}` : ''}.${skipped ? ` Page details skipped for ${skipped}.` : ''}${paperStatusNote(dump.look)}`, 'ok');
@@ -3089,7 +3092,7 @@ async function runSieve() {
         const look = state.settings.paperLookup ? await lookupPapers(paperSeeds, signal) : null;
         if (look && look.papers.size) state.result.markdown += papersSection(look.papers);
         state.result.items = resultItems(paperSeeds, look);
-        setStatus(`No tab could be read. Hover a TITLE ONLY tag to see why.${paperStatusNote(look)}`, 'error');
+        setStatus(`No tab could be read. Hover a Title only tag to see why.${paperStatusNote(look)}`, 'error');
         return;
       }
       setProgress(total / (total + 1));
@@ -3336,13 +3339,13 @@ function saveBriefPdf(fullMd, filename) {
     @page { margin: 18mm 16mm; }
     body { font: 11pt/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #181715; max-width: 720px; margin: 24px auto; padding: 0 16px; }
     h1 { font-size: 18pt; line-height: 1.25; margin: 0 0 14px; }
-    h2, h3, h4 { font: 600 9.5pt/1.3 "JetBrains Mono", "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; text-transform: uppercase; letter-spacing: 0.06em; margin: 20px 0 6px; padding-top: 8px; border-top: 1px solid #C8C2B6; }
+    h2, h3, h4 { font-size: 12pt; line-height: 1.3; font-weight: 700; margin: 20px 0 6px; padding-top: 8px; border-top: 1px solid #C8C2B6; }
     a { color: #181715; text-decoration-color: #857F74; }
     ul, ol { padding-left: 20px; } li { margin: 3px 0; }
-    blockquote { margin: 8px 0; padding-left: 10px; border-left: 2px solid #857F74; color: #4a4741; }
+    blockquote { margin: 8px 0; padding: 0 20px; color: #4a4741; }
     table { border-collapse: collapse; width: 100%; font-size: 9.5pt; margin: 8px 0; }
     th, td { border-bottom: 1px solid #C8C2B6; padding: 5px 6px; text-align: left; vertical-align: top; }
-    th { font: 600 8pt/1.3 ui-monospace, Menlo, Consolas, monospace; text-transform: uppercase; color: #64605A; }
+    th { font-weight: 600; color: #64605A; }
     tr { break-inside: avoid; }
     code { font-size: 9.5pt; }
   </style></head><body>${briefHtml(fullMd)}</body></html>`;
@@ -3537,13 +3540,13 @@ async function archiveSources() {
   const parts = [];
   if (got) parts.push(`Archived ${plural(got, 'page')}${reused ? ` (${reused} already had a recent copy)` : ''}.`);
   if (failed.length) parts.push(`Couldn't archive ${failed.join(', ')}.`);
-  if (stoppedBusy) parts.push('The Wayback Machine is busy, so Sieve stopped. Press ARCHIVE again in a few minutes for the rest.');
+  if (stoppedBusy) parts.push('The Wayback Machine is busy, so Sieve stopped. Press Archive again in a few minutes for the rest.');
   if (!parts.length) parts.push('Nothing was archived.');
   if (isCurrent()) setStatus(parts.join(' '), got && !failed.length && !stoppedBusy ? 'ok' : '');
 }
 
 // Puts "(archived copy)" after the first link of each numbered line whose
-// page has a copy: the Sources list and the Links & Quotes Only entries.
+// page has a copy: the Sources list and the Links & quotes entries.
 function addArchiveLinks(md, archived) {
   if (!archived || !Object.keys(archived).length) return md;
   return String(md).split('\n').map((line) => {
@@ -3598,14 +3601,14 @@ async function sendNoteToZotero() {
   els.zoteroBtn.disabled = true;
   try {
     const n = await sendToZotero(items);
-    flashButton(els.zoteroBtn, 'SENT \u2713');
+    flashButton(els.zoteroBtn, 'Sent \u2713');
     toast(`Sent ${plural(n, 'item')} to Zotero, into the collection you have open there.`);
   } catch (err) {
     if (err && err.code === 'ZOTERO_OFFLINE') {
       downloadRis(items, exportFilename().replace(/\.md$/, '.ris'));
-      toast("Zotero isn't open, so Sieve saved a .ris file instead. Open it in Zotero, or start Zotero and press ZOTERO again.", 6000);
+      toast("Zotero isn't open, so Sieve saved a .ris file instead. Open it in Zotero, or start Zotero and press Zotero again.", 6000);
     } else {
-      flashButton(els.zoteroBtn, 'FAILED', false);
+      flashButton(els.zoteroBtn, 'Failed', false);
       toast(err && err.message ? err.message : "Zotero didn't take the items.", 5000);
     }
   } finally {
@@ -3726,13 +3729,13 @@ async function saveBriefAndClose(tabsArg) {
       lines: [generated === 'other'
         ? `Closed ${plural(ids.length, 'tab')}. The note on screen was made from other tabs, so the links and quotes of these tabs are saved in Closed tabs instead.${exportNote}`
         : `Closed ${plural(ids.length, 'tab')}. The ${generated ? 'links and quotes are' : 'note is'} saved in Closed tabs.${exportNote}`],
-      actionLabel: `REOPEN ${plural(ids.length, 'TAB')}`,
+      actionLabel: `Reopen ${plural(ids.length, 'tab')}`,
       action: 'undo-close'
     };
     renderOutput();
     els.output.scrollIntoView({ block: 'start' });
     setStatus('Ready');
-    flashButton(els.closeTabsBtn, `SAVED & CLOSED ${plural(ids.length, 'TAB')} \u2713`);
+    flashButton(els.closeTabsBtn, `Saved & closed ${plural(ids.length, 'tab')} \u2713`);
   } catch (err) {
     console.error('[Sieve]', err);
     setStatus(`Could not finish: ${err.message}`, 'error');
@@ -3797,7 +3800,7 @@ function renderArchive() {
     head.className = 'archive-head';
     const count = document.createElement('span');
     count.className = 'archive-kind';
-    count.textContent = `${plural(s.tabs.length, 'TAB')} / ${(MODES[s.mode]?.label || 'Note').toUpperCase()}`;
+    count.textContent = `${plural(s.tabs.length, 'tab')} / ${(MODES[s.mode]?.label || 'Note')}`;
     const date = document.createElement('span');
     date.className = 'archive-date';
     date.textContent = formatShortDate(s.date);
@@ -3820,8 +3823,8 @@ function renderArchive() {
     const actions = document.createElement('div');
     actions.className = 'archive-actions';
     actions.append(
-      archiveButton(`RESTORE ${plural(s.tabs.length, 'TAB')}`, 'restore', s.id),
-      archiveButton('DELETE', 'delete', s.id)
+      archiveButton(`Restore ${plural(s.tabs.length, 'tab')}`, 'restore', s.id),
+      archiveButton('Delete', 'delete', s.id)
     );
 
     li.append(head, title, actions);
@@ -3845,7 +3848,7 @@ function renderArchive() {
       const brief = document.createElement('div');
       brief.className = 'archive-brief md';
       brief.innerHTML = renderMarkdown(stripFrontmatter(s.markdownBrief));
-      const copy = archiveButton('COPY NOTE', 'copy', s.id);
+      const copy = archiveButton('Copy note', 'copy', s.id);
       copy.classList.add('archive-copy');
       detail.append(copy, tabsList, brief);
       li.appendChild(detail);
@@ -3893,10 +3896,10 @@ async function handleArchiveAction(action, id, btn) {
     if (again) again.focus({ preventScroll: true });
   } else if (action === 'copy') {
     const ok = await copyBrief(session.markdownBrief);
-    flashButton(btn, ok ? 'COPIED \u2713' : 'COPY FAILED', ok);
+    flashButton(btn, ok ? 'Copied \u2713' : 'Copy failed', ok);
   } else if (action === 'restore') {
     const opened = await restoreSession(session);
-    flashButton(btn, opened === session.tabs.length ? `RESTORED \u2713` : `RESTORED ${opened} OF ${session.tabs.length}`, opened > 0);
+    flashButton(btn, opened === session.tabs.length ? `Restored \u2713` : `Restored ${opened} of ${session.tabs.length}`, opened > 0);
   } else if (action === 'delete') {
     const sessions = state.sessions.filter((s) => s.id !== id);
     state.openArchiveIds.delete(id);
@@ -3918,7 +3921,7 @@ let aboutOpener = null;
 
 function openAboutModal() {
   aboutOpener = document.activeElement;
-  els.aboutVersion.textContent = `VERSION ${chrome.runtime.getManifest().version}`;
+  els.aboutVersion.textContent = `Version ${chrome.runtime.getManifest().version}`;
   if (!els.aboutModal.open) els.aboutModal.showModal();
   els.closeAbout.focus();
 }
@@ -4077,7 +4080,7 @@ async function refreshOllamaModels({ silent = false } = {}) {
   } catch (err) {
     const custom = customOllamaOrigin();
     let msg = err.message;
-    if (custom && !isOriginCovered(custom)) msg = `Sieve needs your OK to reach ${domainOf(base) || base}. Press REFRESH and allow it.`;
+    if (custom && !isOriginCovered(custom)) msg = `Sieve needs your OK to reach ${domainOf(base) || base}. Press Refresh and allow it.`;
     else if (err && (err.name === 'TimeoutError' || err instanceof TypeError)) msg = `Ollama isn't running at ${base}. If you have it, open the Ollama app. If not, it's a free download from ollama.com, or pick Chrome's built-in AI above.`;
     els.ollamaStatus.textContent = msg;
     els.ollamaStatus.className = 'hint mono error';
@@ -4141,7 +4144,7 @@ async function refreshServerModels({ silent = false } = {}) {
       // Without Chrome's OK, a server that doesn't allow other origins can't
       // be checked yet. That isn't a failure: Distill asks for the OK.
       if (!allowed) {
-        setServerStatus(`Press REFRESH and allow Sieve to reach ${where}.`);
+        setServerStatus(`Press Refresh and allow Sieve to reach ${where}.`);
         state.connection = s.openaiModel ? 'ready' : 'not-set';
         return;
       }
@@ -4178,7 +4181,7 @@ async function refreshServerModels({ silent = false } = {}) {
     if (!model) {
       setServerStatus(names.length
         ? `Connected. ${plural(names.length, 'model')} found. Pick one in Model name.`
-        : 'Connected, but no model is loaded. Load one in your server, then press REFRESH.', 'error');
+        : 'Connected, but no model is loaded. Load one in your server, then press Refresh.', 'error');
       state.connection = 'not-set';
     } else if (names.length && !names.includes(model)) {
       setServerStatus(`Connected. "${model}" isn't in the server's list of ${plural(names.length, 'model')}. Pick one from the list if the note fails.`);
@@ -4216,7 +4219,7 @@ async function checkBuiltin() {
   const text = {
     unsupported: 'This browser does not have it. It needs Chrome 138 or newer.',
     unavailable: 'Not available on this device (hardware, disk space, or a work policy).',
-    downloadable: 'The model is not downloaded yet. Press DOWNLOAD MODEL.',
+    downloadable: 'The model is not downloaded yet. Press Download model.',
     downloading: 'The model is downloading...',
     available: 'Ready on this device.'
   }[avail] || `Status: ${avail}`;
@@ -4670,19 +4673,19 @@ function bindEvents() {
   // Export bar: inline confirmations, no popups
   els.copyBtn.addEventListener('click', async () => {
     const ok = await copyBrief(buildExportMarkdown());
-    flashButton(els.copyBtn, ok ? 'COPIED \u2713' : 'COPY FAILED', ok);
+    flashButton(els.copyBtn, ok ? 'Copied \u2713' : 'Copy failed', ok);
   });
   els.pdfBtn.addEventListener('click', () => {
     const ok = saveBriefPdf(buildExportMarkdown(), exportFilename());
-    flashButton(els.pdfBtn, ok ? 'OPENED \u2713' : 'BLOCKED', ok);
+    flashButton(els.pdfBtn, ok ? 'Opened \u2713' : 'Blocked', ok);
   });
   els.downloadBtn.addEventListener('click', () => {
     downloadMarkdown(buildExportMarkdown(), exportFilename());
-    flashButton(els.downloadBtn, 'SAVED \u2713');
+    flashButton(els.downloadBtn, 'Saved \u2713');
   });
   els.obsidianBtn.addEventListener('click', async () => {
     await sendToObsidian(buildExportMarkdown(), state.result.meta?.title);
-    flashButton(els.obsidianBtn, 'SENT \u2713');
+    flashButton(els.obsidianBtn, 'Sent \u2713');
   });
   els.closeTabsBtn.addEventListener('click', saveNoteAndClose);
 
@@ -4775,7 +4778,7 @@ function bindEvents() {
   els.promptMode.addEventListener('change', renderPromptEditor);
   els.promptSave.addEventListener('click', () => savePrompt().catch((err) => { els.promptState.textContent = err.message; }));
   els.promptReset.addEventListener('click', () => resetPrompt().catch((err) => { els.promptState.textContent = err.message; }));
-  els.promptText.addEventListener('input', () => { els.promptState.textContent = 'NOT SAVED'; });
+  els.promptText.addEventListener('input', () => { els.promptState.textContent = 'Not saved'; });
 }
 
 function bindLiveListeners() {
@@ -4900,7 +4903,7 @@ function renderWelcomeDetection() {
     const anyAi = w.ollama === 'ready' || Boolean(w.server) || ['available', 'downloadable', 'downloading'].includes(w.chrome);
     els.welcomeHint.textContent = anyAi
       ? 'Everything stays on this device unless you point Sieve at a server somewhere else.'
-      : 'No AI was found, and that is fine: Links & Quotes Only works right away. You can add AI later in Settings.';
+      : 'No AI was found, and that is fine: the "Links & quotes" note works right away. You can add AI later in Settings.';
     els.welcomeStart.disabled = false;
   }
 }

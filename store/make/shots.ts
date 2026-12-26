@@ -6,6 +6,8 @@ import { connect } from "./cdp.ts";
 
 const OUT = Deno.env.get("OUT")!;
 const PANEL = { width: 400, height: 580 };
+// Wide enough that all four kinds of note show whole above the big button (at 400 the picked one is cut off).
+const PANEL_WIDE = { width: 424, height: 615 };
 const PAGE = { width: 750, height: 580 };
 const pages: any[] = JSON.parse(await Deno.readTextFile(new URL("../demo/pages.json", import.meta.url)));
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -35,13 +37,28 @@ async function open(url: string, size = PAGE) {
     // A tab in the background may never paint a frame, so bring it forward first.
     await c.send("Page.bringToFront", {}, sessionId);
     await wait(500);
+    // The store pictures name no AI brand (dabloonery's pick, 2026-12-26), so the header's connection pill is left out of
+    // them. The warning is for a name anywhere else in view: look at that picture before using it.
+    const names = await evaluate(`
+      const pill = document.querySelector('#connPill');
+      if (!pill) return [];
+      pill.style.display = 'none';
+      const seen = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        if (!/ollama|llama|lm studio|qwen|openai|chatgpt|claude|gemini/i.test(n.data) || !n.parentElement?.checkVisibility()) continue;
+        const b = n.parentElement.getBoundingClientRect();
+        if (b.width && b.bottom > 0 && b.top < innerHeight && b.right > 0 && b.left < innerWidth) seen.push(n.data.trim());
+      }
+      return seen;`);
+    if (names.length) console.warn(`LOOK at raw/${name}.png, an AI name may show: ${names.join(" | ")}`);
     const { data } = await c.send("Page.captureScreenshot", { format: "png" }, sessionId);
     await Deno.writeFile(`${OUT}/${name}.png`, Uint8Array.from(atob(data), (ch) => ch.charCodeAt(0)));
     console.log(`raw/${name}.png`);
   };
+  const resize = (size: typeof PANEL) => c.send("Emulation.setDeviceMetricsOverride", { ...size, deviceScaleFactor: 2, mobile: false }, sessionId);
   const front = () => c.send("Page.bringToFront", {}, sessionId);
   const media = (scheme: string) => c.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: scheme }] }, sessionId);
-  return { targetId, sessionId, evaluate, until, shot, front, media };
+  return { targetId, sessionId, evaluate, until, shot, resize, front, media };
 }
 
 // The tabs, in the order the art draws them.
@@ -156,7 +173,7 @@ await panel.evaluate(`
 await panel.until(`return document.querySelector('#toast').hidden`, 15000); // let the "quotes saved" toast go
 await panel.shot("panel-quotes");
 
-// D. The five trip tabs ticked, ready for the one button (Links & Quotes Only, no AI), with the two quotes saved
+// D. The five trip tabs ticked, ready for the one button (Links & quotes, no AI), with the two quotes saved
 //    from them. Then the button: the note is written, saved in Closed tabs, and the tabs close.
 // Start from an empty note, as someone would on a new set of tabs.
 await panel.evaluate(`await chrome.storage.local.remove('lastResult'); await chrome.storage.local.set({ sieveTray: ${JSON.stringify(seed.sieveTray)} }); location.reload();`).catch(() => {});
@@ -169,13 +186,19 @@ await panel.evaluate(`${P} document.querySelector('input[name=outputMode][value=
   await tick(${JSON.stringify(trip.map((p) => p.title))}); await sleep(400); await tick(${JSON.stringify(trip.map((p) => p.title))});
   document.querySelector('#scroll')?.scrollTo(0, 0); await sleep(300);`);
 await tab["lisbon-guide.example"].shot("page-lisbon");
+await panel.resize(PANEL_WIDE);
+await wait(300);
+if (!await panel.evaluate(`const g = document.querySelector('.format-grid'); return g.scrollWidth <= g.clientWidth;`)) throw new Error("a kind of note is cut off: make PANEL_WIDE wider");
 await panel.shot("panel-ready");
+await panel.resize(PANEL);
+await wait(300);
 await panel.evaluate(`document.querySelector('#closeTabsBtn').click();`);
 await panel.until(`return document.querySelector('#markdown')?.textContent.includes('Lisboa Card') && /Closed 5 tabs/.test(document.querySelector('#noticeText')?.textContent || '')`, 30000);
 await wait(2500); // let the button's "saved & closed" flash pass
 await panel.evaluate(`document.querySelector('#output').scrollIntoView({ block: 'start' }); await new Promise((r) => setTimeout(r, 300));`);
 await panel.shot("panel-note");
-await panel.evaluate(`${P} $('#openSessions').click(); await sleep(600);`);
+// The drawer puts keyboard focus on its Close button; a mouse user wouldn't see that ring, so drop it for the picture.
+await panel.evaluate(`${P} $('#openSessions').click(); await sleep(600); document.activeElement?.blur(); await sleep(200);`);
 await panel.shot("panel-sessions");
 
 await Deno.writeTextFile(`${OUT}/tabs.json`, JSON.stringify(pages.map((p) => ({ host: p.host, path: p.path, title: p.title, color: p.color, site: p.site })), null, 1));
