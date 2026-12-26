@@ -135,9 +135,10 @@ kbd {
 }
 .brand { display: flex; align-items: center; gap: 8px; margin-right: auto; }
 /* The dabloonery header, shared with Tirekick and Easement: a 20px mark, 8px gap, then the wordmark.
-   In the panel the mark stands alone in turquoise; the toolbar icon keeps its tile (dabloonery's pick, 2026-12-26). */
+   In the panel the mark stands alone: turquoise tabs, and the note in the wordmark's ink. The toolbar icon keeps its tile.
+   For all turquoise, change the path's two var(--ink-primary) to var(--accent-signal) (dabloonery is trying both, 2026-12-26). */
 .brand-mark { display: block; width: 20px; height: 20px; flex: none; fill: var(--accent-signal); stroke: none; }
-.brand-mark path { stroke: var(--accent-signal); }
+.brand-mark path { fill: var(--ink-primary); stroke: var(--ink-primary); }
 .wordmark { font: 700 19px/1 "Sieve Wordmark", Georgia, serif; letter-spacing: -0.01em; }
 .conn-pill {
   display: inline-flex;
