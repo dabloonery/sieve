@@ -37,6 +37,20 @@ async function open(url: string, size = PAGE) {
     // A tab in the background may never paint a frame, so bring it forward first.
     await c.send("Page.bringToFront", {}, sessionId);
     await wait(500);
+    // The store pictures name no AI brand (dabloonery's pick, 2026-12-26), so the header's connection pill is left out of
+    // them. The warning is for a name anywhere else in view: look at that picture before using it.
+    const names = await evaluate(`
+      const pill = document.querySelector('#connPill');
+      if (!pill) return [];
+      pill.style.display = 'none';
+      const seen = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        if (!/ollama|llama|lm studio|qwen|openai|chatgpt|claude|gemini/i.test(n.data) || !n.parentElement?.checkVisibility()) continue;
+        const b = n.parentElement.getBoundingClientRect();
+        if (b.width && b.bottom > 0 && b.top < innerHeight && b.right > 0 && b.left < innerWidth) seen.push(n.data.trim());
+      }
+      return seen;`);
+    if (names.length) console.warn(`LOOK at raw/${name}.png, an AI name may show: ${names.join(" | ")}`);
     const { data } = await c.send("Page.captureScreenshot", { format: "png" }, sessionId);
     await Deno.writeFile(`${OUT}/${name}.png`, Uint8Array.from(atob(data), (ch) => ch.charCodeAt(0)));
     console.log(`raw/${name}.png`);
