@@ -134,8 +134,10 @@ kbd {
   border-bottom: 1px solid var(--ink-primary);
 }
 .brand { display: flex; align-items: center; gap: 8px; margin-right: auto; }
-/* The dabloonery header, shared with Tirekick and Easement: a 20px tile mark, 8px gap, then the wordmark. */
-.brand-mark { display: block; width: 20px; height: 20px; flex: none; }
+/* The dabloonery header, shared with Tirekick and Easement: a 20px mark, 8px gap, then the wordmark.
+   In the panel the mark stands alone in turquoise; the toolbar icon keeps its tile (dabloonery's pick, 2026-12-26). */
+.brand-mark { display: block; width: 20px; height: 20px; flex: none; fill: var(--accent-signal); stroke: none; }
+.brand-mark path { stroke: var(--accent-signal); }
 .wordmark { font: 700 19px/1 "Sieve Wordmark", Georgia, serif; letter-spacing: -0.01em; }
 .conn-pill {
   display: inline-flex;
