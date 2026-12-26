@@ -14,7 +14,7 @@ in `STORE_SUBMISSION.md`, which stays out of the repo on purpose.
 | `promo-marquee-1400x560.png` | 1400 × 560 | Marquee (only needed to be featured) |
 
 Every page in them is made up (`demo/`: sites ending in `.example`), and each screenshot says so. Each one is a short
-headline and one plain sentence on the left, with the real panel capture shown large (about 1.4 to 1.6 times its real
+headline and one plain sentence on the left, with the real panel capture shown large (about 1.3 to 1.6 times its real
 size) on the right, cropped to the part the headline is about, so the text can be read at the size the store shows it.
 
 ## Redrawing them

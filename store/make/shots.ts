@@ -6,6 +6,8 @@ import { connect } from "./cdp.ts";
 
 const OUT = Deno.env.get("OUT")!;
 const PANEL = { width: 400, height: 580 };
+// Wide enough that all four kinds of note show whole above the big button (at 400 the picked one is cut off).
+const PANEL_WIDE = { width: 424, height: 615 };
 const PAGE = { width: 750, height: 580 };
 const pages: any[] = JSON.parse(await Deno.readTextFile(new URL("../demo/pages.json", import.meta.url)));
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -39,9 +41,10 @@ async function open(url: string, size = PAGE) {
     await Deno.writeFile(`${OUT}/${name}.png`, Uint8Array.from(atob(data), (ch) => ch.charCodeAt(0)));
     console.log(`raw/${name}.png`);
   };
+  const resize = (size: typeof PANEL) => c.send("Emulation.setDeviceMetricsOverride", { ...size, deviceScaleFactor: 2, mobile: false }, sessionId);
   const front = () => c.send("Page.bringToFront", {}, sessionId);
   const media = (scheme: string) => c.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: scheme }] }, sessionId);
-  return { targetId, sessionId, evaluate, until, shot, front, media };
+  return { targetId, sessionId, evaluate, until, shot, resize, front, media };
 }
 
 // The tabs, in the order the art draws them.
@@ -169,7 +172,12 @@ await panel.evaluate(`${P} document.querySelector('input[name=outputMode][value=
   await tick(${JSON.stringify(trip.map((p) => p.title))}); await sleep(400); await tick(${JSON.stringify(trip.map((p) => p.title))});
   document.querySelector('#scroll')?.scrollTo(0, 0); await sleep(300);`);
 await tab["lisbon-guide.example"].shot("page-lisbon");
+await panel.resize(PANEL_WIDE);
+await wait(300);
+if (!await panel.evaluate(`const g = document.querySelector('.format-grid'); return g.scrollWidth <= g.clientWidth;`)) throw new Error("a kind of note is cut off: make PANEL_WIDE wider");
 await panel.shot("panel-ready");
+await panel.resize(PANEL);
+await wait(300);
 await panel.evaluate(`document.querySelector('#closeTabsBtn').click();`);
 await panel.until(`return document.querySelector('#markdown')?.textContent.includes('Lisboa Card') && /Closed 5 tabs/.test(document.querySelector('#noticeText')?.textContent || '')`, 30000);
 await wait(2500); // let the button's "saved & closed" flash pass
