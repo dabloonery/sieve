@@ -25,6 +25,8 @@
   .words h1 { font:700 50px/1.1 var(--sans); letter-spacing:-.02em; color:#F4F1EA; }
   .words p { font:400 23px/1.45 var(--sans); color:#CFC9BD; margin:0; }
   .words kbd { font:600 20px/1 var(--sans); color:#F4F1EA; border:1.5px solid #6b665d; border-bottom-width:3px; border-radius:6px; padding:3px 8px; }
+  /* a button named in a sentence, drawn like Sieve's own */
+  .words .btn { display:inline-block; font:600 19px/1 var(--sans); color:#F4F1EA; border:1.5px solid #E6E2D8; border-radius:999px; padding:6px 13px 7px; margin:0 1px; }
   .foot { position:absolute; left:72px; bottom:44px; display:flex; align-items:center; gap:14px; }
   .foot img { width:26px; height:26px; }
   .foot .note { font-size:15px; color:#8C887F; margin-left:8px; }
@@ -71,7 +73,7 @@
       p: "Copy it into Docs, Word or Notion, save a PDF, or download a .md file.",
       pieces: [["panel-note", 0, 0, 800, 1160, 668, 0, 0.69]] },
     shot3: { h: "Bring the whole set back later.",
-      p: "The Closed tabs list keeps your last 25 sets. The Restore button brings back every tab in a set.",
+      p: "Sieve keeps your last 25 sets. Press <span class='btn'>Restore</span> to bring back every tab in a set.",
       pieces: [["panel-sessions", 40, 0, 760, 830, 640, 68, 0.8]] },
     shot4: { h: "Compare sources with AI on your own computer.",
       p: "Sieve can say where pages agree and where they don't, using llama.cpp, LM Studio, Ollama or Chrome's built-in model. AI is optional.",
